@@ -74,3 +74,31 @@ func TestSidecarDirForVideo(t *testing.T) {
 		t.Fatalf("expected sidecar %s, got %s (ok=%v)", sidecar, got, ok)
 	}
 }
+
+func TestValidateCoverPathSafety(t *testing.T) {
+	good := &Manifest{
+		SchemaVersion: 1,
+		LessonID:      "ok-cover",
+		Title:         "Good Cover",
+		Cover:         "cover.webp",
+		Activities: []Activity{
+			{ID: "a1", Type: "speak_card", Word: "sun"},
+		},
+	}
+	if err := good.Validate(); err != nil {
+		t.Fatalf("expected valid cover, got %v", err)
+	}
+
+	bad := &Manifest{
+		SchemaVersion: 1,
+		LessonID:      "bad-cover",
+		Title:         "Bad Cover",
+		Cover:         "../secret.webp",
+		Activities: []Activity{
+			{ID: "a1", Type: "speak_card", Word: "sun"},
+		},
+	}
+	if err := bad.Validate(); err == nil {
+		t.Fatalf("expected cover traversal rejection")
+	}
+}

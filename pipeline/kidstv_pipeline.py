@@ -166,10 +166,318 @@ def detect_cut_point(
     }
 
 
-def split_pdf_to_webp(pdf_path: str, out_dir: str, max_pages: int = 0) -> List[str]:
+def probe_video_dimensions(video_path: str) -> Tuple[int, int]:
+    res = run_cmd([
+        "ffprobe", "-v", "error",
+        "-select_streams", "v:0",
+        "-show_entries", "stream=width,height",
+        "-of", "csv=p=0:s=x",
+        video_path,
+    ])
+    line = res.stdout.decode("utf-8").strip().splitlines()[0]
+    w_str, h_str = line.split("x", 1)
+    return int(w_str), int(h_str)
+
+
+def parse_crop_ratio(value: Optional[str]) -> Optional[float]:
+    if value is None:
+        return None
+    s = str(value).strip().lower()
+    if s in ("", "auto", "none"):
+        return None
+    ratio = float(s)
+    if ratio < 0.0 or ratio >= 0.35:
+        raise ValueError(f"crop ratio must be in [0.0, 0.35), got {ratio}")
+    return ratio
+
+
+def detect_bottom_watermark_crop(img_path: str) -> float:
+    """
+    Detect a white-margin bottom scanner watermark (e.g. CamScanner footer strip)
+    in the bottom ~8% of a scanned PDF page and return a safe crop ratio (e.g. 0.06).
+    Returns 0.0 for clean borderless pages so genuine content is never clipped.
+    """
+    w, h = 160, 200
+    res = run_cmd([
+        "ffmpeg", "-v", "error",
+        "-i", img_path,
+        "-vf", f"scale={w}:{h}",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+    ])
+    raw = res.stdout
+    if len(raw) < w * h * 3:
+        return 0.0
+
+    half_w = w // 2
+
+    def row_non_white(y: int) -> Tuple[int, int]:
+        off = y * w * 3
+        left_nw = 0
+        right_nw = 0
+        for x in range(w):
+            p = off + x * 3
+            if raw[p] < 242 or raw[p + 1] < 242 or raw[p + 2] < 242:
+                if x < half_w:
+                    left_nw += 1
+                else:
+                    right_nw += 1
+        return left_nw, right_nw
+
+    # Verify the main body above y=180 has balanced content on both halves.
+    body_left = 0
+    body_right = 0
+    for y in range(150, 182, 4):
+        l_nw, r_nw = row_non_white(y)
+        body_left += l_nw
+        body_right += r_nw
+    if body_left < 80 or body_right < 80:
+        return 0.0
+
+    # Detect a sharp bottom transition where full-width page content ends and an
+    # asymmetric white-margin footer band begins (left half drops to blank white
+    # while right half still has scanner watermark pixels).
+    for cliff_y in range(182, 194):
+        prev_l, prev_r = row_non_white(cliff_y - 1)
+        if prev_l < 30 or prev_r < 30:
+            continue
+        # Check rows starting at cliff_y + 1 for blank-left + marked-right footer
+        wm_rows = 0
+        max_left_below = 0
+        for y in range(cliff_y + 1, h - 1):
+            l_nw, r_nw = row_non_white(y)
+            if l_nw > max_left_below:
+                max_left_below = l_nw
+            if l_nw <= 2 and r_nw >= 4:
+                wm_rows += 1
+        if max_left_below <= 3 and wm_rows >= 4:
+            # Trim cleanly at cliff_y (or slightly above to avoid downscale bleed)
+            ratio = round(1.0 - ((cliff_y - 0.5) / float(h)), 4)
+            return max(0.06, min(0.09, ratio))
+    return 0.0
+
+
+def detect_pillarbox_bounds(raw: bytes, w: int, h: int) -> Tuple[int, int]:
+    """
+    Detect dark left/right pillarbox columns in an RGB24 frame.
+    Returns (left_x, right_x) in [0, w].
+    """
+    y_start = max(1, h // 6)
+    y_end = max(y_start + 1, h - h // 6)
+    step = max(1, (y_end - y_start) // 24)
+    ys = range(y_start, y_end, step)
+    count = max(1, len(ys))
+
+    def col_lum(x: int) -> float:
+        total = 0.0
+        for y in ys:
+            p = (y * w + x) * 3
+            total += (raw[p] + raw[p + 1] + raw[p + 2]) / 3.0
+        return total / count
+
+    left = 0
+    for x in range(w // 2):
+        if col_lum(x) > 18.0:
+            left = x
+            break
+
+    right = w
+    for x in range(w - 1, w // 2, -1):
+        if col_lum(x) > 18.0:
+            right = x + 1
+            break
+
+    active_w = right - left
+    if active_w < int(w * 0.50) or active_w > int(w * 0.97):
+        return 0, w
+    return left, right
+
+
+def _analyze_cover_candidate(raw: bytes, w: int, h: int) -> Dict[str, float]:
+    left, right = detect_pillarbox_bounds(raw, w, h)
+    active_w = max(1, right - left)
+
+    y0 = int(h * 0.14)
+    y1 = int(h * 0.90)
+    x0 = left + max(1, int(active_w * 0.05))
+    x1 = right - max(1, int(active_w * 0.05))
+
+    white_cnt = 0
+    dark_cnt = 0
+    lum_sum = 0.0
+    sat_sum = 0.0
+    edge_sum = 0.0
+    pix_cnt = 0
+
+    for y in range(y0, y1, 2):
+        row_off = y * w * 3
+        for x in range(x0, x1 - 2, 2):
+            p = row_off + x * 3
+            r, g, b = raw[p], raw[p + 1], raw[p + 2]
+            lum = (r + g + b) / 3.0
+            sat = max(r, g, b) - min(r, g, b)
+            lum_sum += lum
+            sat_sum += sat
+            if r > 232 and g > 232 and b > 232:
+                white_cnt += 1
+            if lum < 25.0:
+                dark_cnt += 1
+            pr = p + 6
+            edge_sum += (abs(r - raw[pr]) + abs(g - raw[pr + 1]) + abs(b - raw[pr + 2])) / 3.0
+            pix_cnt += 1
+
+    pix_cnt = max(1, pix_cnt)
+    white_ratio = white_cnt / pix_cnt
+    dark_ratio = dark_cnt / pix_cnt
+    mean_lum = lum_sum / pix_cnt
+    mean_sat = sat_sum / pix_cnt
+    edge_energy = edge_sum / pix_cnt
+
+    # Inspect the top strip (y=2%..12%) for bright white-outlined overlay banners.
+    ty0 = max(0, int(h * 0.02))
+    ty1 = max(ty0 + 2, int(h * 0.125))
+    tx0 = left + int(active_w * 0.15)
+    tx1 = right - int(active_w * 0.15)
+    top_white_edges = 0
+    top_samples = 0
+    for y in range(ty0, ty1):
+        row_off = y * w * 3
+        for x in range(tx0, max(tx0 + 1, tx1 - 2), 2):
+            p = row_off + x * 3
+            r, g, b = raw[p], raw[p + 1], raw[p + 2]
+            pr = p + 6
+            diff = (abs(r - raw[pr]) + abs(g - raw[pr + 1]) + abs(b - raw[pr + 2])) / 3.0
+            if (r > 225 and g > 225 and b > 225) and diff > 30.0:
+                top_white_edges += 1
+            top_samples += 1
+    top_banner_score = top_white_edges / max(1, top_samples)
+
+    # Composite cleanliness score: reject white bumpers/outros & dark fades, reward colorful animation.
+    score = mean_sat * 1.1 + min(edge_energy, 35.0) * 1.2
+    if white_ratio > 0.25:
+        score -= (white_ratio - 0.20) * 600.0
+    if dark_ratio > 0.45:
+        score -= (dark_ratio - 0.40) * 400.0
+    if mean_lum < 48.0 or mean_lum > 220.0:
+        score -= 150.0
+    if top_banner_score > 0.015:
+        score -= min(top_banner_score * 500.0, 40.0)
+
+    return {
+        "score": round(score, 2),
+        "white_ratio": round(white_ratio, 4),
+        "dark_ratio": round(dark_ratio, 4),
+        "mean_lum": round(mean_lum, 2),
+        "mean_sat": round(mean_sat, 2),
+        "edge_energy": round(edge_energy, 2),
+        "top_banner_score": round(top_banner_score, 4),
+        "left_ratio": left / float(w),
+        "right_ratio": right / float(w),
+    }
+
+
+def extract_episode_cover(
+    video_path: str,
+    out_webp: str,
+    video_cut_sec: Optional[float] = None,
+    crop_top: Optional[float] = None,
+    width: int = 640,
+    height: int = 360,
+) -> Dict[str, Any]:
+    """
+    Extract a clean mid-episode animation cover frame into `cover.webp` using pure local ffmpeg.
+    Samples candidate timestamps across [0.25, 0.35] of `video_cut_sec`, rejects white intermission/outro
+    bumpers and dark fades, trims side pillarboxes, and optionally removes top watermark banners.
+    """
+    duration = probe_duration(video_path)
+    anchor = duration
+    if video_cut_sec is not None and video_cut_sec > 0:
+        anchor = min(float(video_cut_sec), duration)
+    src_w, src_h = probe_video_dimensions(video_path)
+
+    # Primary sampling inside [0.25, 0.35] of animation segment
+    ratios = [0.25, 0.28, 0.30, 0.33, 0.35]
+    probe_w, probe_h = 320, max(120, int(round(320 * src_h / max(1, src_w))) // 2 * 2)
+    candidates: List[Dict[str, Any]] = []
+
+    for ratio in ratios:
+        ts = max(0.5, min(duration - 0.5, anchor * ratio))
+        res = run_cmd([
+            "ffmpeg", "-v", "error",
+            "-ss", f"{ts:.2f}", "-i", video_path,
+            "-frames:v", "1",
+            "-vf", f"scale={probe_w}:{probe_h}",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+        ])
+        if len(res.stdout) < probe_w * probe_h * 3:
+            continue
+        metrics = _analyze_cover_candidate(res.stdout, probe_w, probe_h)
+        metrics["timestamp_sec"] = round(ts, 2)
+        metrics["ratio"] = ratio
+        candidates.append(metrics)
+
+    if not candidates:
+        raise RuntimeError(f"failed to probe candidate cover frames for {video_path}")
+
+    best = max(candidates, key=lambda c: c["score"])
+
+    # Determine crop rectangle on source dimensions
+    x_left = int(round(best["left_ratio"] * src_w))
+    x_right = int(round(best["right_ratio"] * src_w))
+    active_w = max(64, x_right - x_left)
+    active_w = active_w - (active_w % 2)
+
+    if crop_top is not None:
+        eff_crop_top = crop_top
+    else:
+        # Auto-crop top ~11.2% when bright overlaid banner text or pillarboxed screen-recording is detected
+        has_pillarbox = (best["left_ratio"] > 0.04 or best["right_ratio"] < 0.96)
+        eff_crop_top = 0.112 if (best["top_banner_score"] > 0.008 or has_pillarbox) else 0.0
+
+    y_top = int(round(src_h * eff_crop_top))
+    y_top = y_top - (y_top % 2)
+    active_h = max(64, src_h - y_top)
+    active_h = active_h - (active_h % 2)
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_webp)), exist_ok=True)
+    vf = (
+        f"crop={active_w}:{active_h}:{x_left}:{y_top},"
+        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height}"
+    )
+    run_cmd([
+        "ffmpeg", "-y", "-v", "error",
+        "-ss", f"{best['timestamp_sec']:.2f}", "-i", video_path,
+        "-frames:v", "1",
+        "-vf", vf,
+        "-c:v", "libwebp", "-quality", "84",
+        out_webp,
+    ])
+
+    return {
+        "video": os.path.basename(video_path),
+        "out": out_webp,
+        "timestamp_sec": best["timestamp_sec"],
+        "ratio": best["ratio"],
+        "score": best["score"],
+        "crop_top": eff_crop_top,
+        "crop_box": [x_left, y_top, active_w, active_h],
+        "bytes": os.path.getsize(out_webp),
+    }
+
+
+def split_pdf_to_webp(
+    pdf_path: str,
+    out_dir: str,
+    max_pages: int = 0,
+    crop_bottom: Optional[float] = None,
+) -> List[str]:
     """
     Rasterize PDF pages into p01.webp, p02.webp, ... using PyMuPDF, pdftoppm, or macOS PDFKit.
+    When `crop_bottom` is None (default), auto-detects and trims white-margin bottom scanner
+    watermarks (~6%). Pass an explicit float (e.g. 0.06) to force cropping or 0.0 to disable.
     """
+    if crop_bottom is not None and (crop_bottom < 0.0 or crop_bottom >= 0.35):
+        raise ValueError(f"crop_bottom must be in [0.0, 0.35), got {crop_bottom}")
     os.makedirs(out_dir, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         png_paths: List[str] = []
@@ -238,10 +546,15 @@ for i in 0..<count {
         webp_paths: List[str] = []
         for idx, png in enumerate(png_paths, start=1):
             out_webp = os.path.join(out_dir, f"p{idx:02d}.webp")
+            eff_crop = detect_bottom_watermark_crop(png) if crop_bottom is None else crop_bottom
+            if eff_crop > 0.001:
+                vf = f"crop=iw:trunc(ih*{1.0 - eff_crop:.4f}/2)*2:0:0,scale='min(1280,iw)':-2"
+            else:
+                vf = "scale='min(1280,iw)':-2"
             run_cmd([
                 "ffmpeg", "-y", "-v", "error",
                 "-i", png,
-                "-vf", "scale='min(1280,iw)':-2",
+                "-vf", vf,
                 "-c:v", "libwebp", "-quality", "82",
                 out_webp,
             ])
@@ -354,6 +667,8 @@ def build_lesson(
     cards_dir: Optional[str] = None,
     book_pdf: Optional[str] = None,
     qa_dir: Optional[str] = None,
+    crop_bottom: Optional[float] = None,
+    cover_crop_top: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Assemble a complete `<out_week_dir>/.lesson/<stem>/` sidecar package from a lesson spec.
@@ -377,6 +692,15 @@ def build_lesson(
     cut_info = detect_cut_point(video_path, save_qa_dir=qa_dir)
     cut_sec = float(spec.get("video_cut_sec", cut_info["video_cut_sec"]))
     duration_sec = cut_info["duration_sec"]
+
+    # 1b. Clean mid-animation episode cover frame
+    cover_rel = "cover.webp"
+    cover_info = extract_episode_cover(
+        video_path,
+        os.path.join(ep_dir, cover_rel),
+        video_cut_sec=cut_sec,
+        crop_top=cover_crop_top,
+    )
 
     # 2. Prepare vocabulary flashcards & normal/slow audio
     vocab = spec.get("vocabulary", [])
@@ -465,7 +789,10 @@ def build_lesson(
     if pdf_src and os.path.exists(pdf_src):
         os.makedirs(book_out, exist_ok=True)
         max_pages = int(book_spec.get("max_pages", 0)) if isinstance(book_spec, dict) else 0
-        webps = split_pdf_to_webp(pdf_src, book_out, max_pages=max_pages)
+        eff_crop_bottom = crop_bottom
+        if eff_crop_bottom is None and isinstance(book_spec, dict) and "crop_bottom" in book_spec:
+            eff_crop_bottom = parse_crop_ratio(book_spec.get("crop_bottom"))
+        webps = split_pdf_to_webp(pdf_src, book_out, max_pages=max_pages, crop_bottom=eff_crop_bottom)
         page_texts = book_spec.get("pages", []) if isinstance(book_spec, dict) else []
         book_pages: List[Dict[str, Any]] = []
         for idx, wp in enumerate(webps, start=1):
@@ -503,6 +830,7 @@ def build_lesson(
         "schema_version": SCHEMA_VERSION,
         "lesson_id": spec.get("lesson_id", f"lesson/{stem}"),
         "title": spec.get("title", f"Lesson {stem}"),
+        "cover": cover_rel,
         "level": spec.get("level", "S1"),
         "age_range": spec.get("age_range", "2-4"),
         "media": {
@@ -524,6 +852,7 @@ def build_lesson(
 
     qa_report = validate_lesson_dir(ep_dir)
     qa_report["cut_detection"] = cut_info
+    qa_report["cover_extraction"] = cover_info
     return qa_report
 
 
@@ -566,6 +895,9 @@ def validate_lesson_dir(ep_dir: str) -> Dict[str, Any]:
             errors.append(f"{ctx}: missing or empty asset {rel}")
         else:
             checked_assets += 1
+
+    if m.get("cover"):
+        check_asset(m.get("cover"), "cover")
 
     acts = m.get("activities", [])
     if not acts:
@@ -625,6 +957,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_pdf.add_argument("pdf", help="Path to local PDF")
     p_pdf.add_argument("--out-dir", required=True)
     p_pdf.add_argument("--max-pages", type=int, default=0)
+    p_pdf.add_argument(
+        "--crop-bottom",
+        default="auto",
+        help="Bottom crop ratio to strip scanner watermarks: 'auto' (default), float e.g. 0.06, or 0 to disable",
+    )
+
+    p_cover = sub.add_parser("extract-cover", help="Extract a clean mid-animation episode cover WebP")
+    p_cover.add_argument("video", help="Path to local video file")
+    p_cover.add_argument("--out", required=True, help="Output WebP path (e.g. .lesson/01/cover.webp)")
+    p_cover.add_argument("--cut-sec", type=float, default=None, help="Known video_cut_sec (defaults to video duration)")
+    p_cover.add_argument(
+        "--crop-top",
+        default="auto",
+        help="Top crop ratio to remove overlaid banners: 'auto' (default), float e.g. 0.12, or 0 to disable",
+    )
+    p_cover.add_argument("--update-manifest", default=None, help="Optional manifest.json to record cover: 'cover.webp'")
 
     p_tts = sub.add_parser("tts", help="Generate -16 LUFS normalized spoken English MP3")
     p_tts.add_argument("text", help="Text to speak")
@@ -639,6 +987,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_build.add_argument("--cards-dir", default=None)
     p_build.add_argument("--book-pdf", default=None)
     p_build.add_argument("--qa-dir", default=None)
+    p_build.add_argument("--crop-bottom", default="auto")
+    p_build.add_argument("--cover-crop-top", default="auto")
 
     p_qa = sub.add_parser("qa", help="Validate a generated .lesson/<stem> package")
     p_qa.add_argument("lesson_dir")
@@ -649,8 +999,29 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
     if args.cmd == "split-pdf":
-        pages = split_pdf_to_webp(args.pdf, args.out_dir, max_pages=args.max_pages)
+        pages = split_pdf_to_webp(
+            args.pdf,
+            args.out_dir,
+            max_pages=args.max_pages,
+            crop_bottom=parse_crop_ratio(args.crop_bottom),
+        )
         print(json.dumps({"pages": pages, "count": len(pages)}, ensure_ascii=False, indent=2))
+        return 0
+    if args.cmd == "extract-cover":
+        info = extract_episode_cover(
+            args.video,
+            args.out,
+            video_cut_sec=args.cut_sec,
+            crop_top=parse_crop_ratio(args.crop_top),
+        )
+        if args.update_manifest:
+            with open(args.update_manifest, "r", encoding="utf-8") as f:
+                manifest_data = json.load(f)
+            manifest_data["cover"] = os.path.basename(args.out)
+            with open(args.update_manifest, "w", encoding="utf-8") as f:
+                json.dump(manifest_data, f, ensure_ascii=False, indent=2)
+            info["manifest_updated"] = args.update_manifest
+        print(json.dumps(info, ensure_ascii=False, indent=2))
         return 0
     if args.cmd == "tts":
         synthesize_tts_mp3(args.text, args.out, rate=args.rate, voice=args.voice)
@@ -666,6 +1037,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             cards_dir=args.cards_dir,
             book_pdf=args.book_pdf,
             qa_dir=args.qa_dir,
+            crop_bottom=parse_crop_ratio(args.crop_bottom),
+            cover_crop_top=parse_crop_ratio(args.cover_crop_top),
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1

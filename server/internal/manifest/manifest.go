@@ -16,6 +16,7 @@ type Manifest struct {
 	SchemaVersion int          `json:"schema_version"`
 	LessonID      string       `json:"lesson_id"`
 	Title         string       `json:"title"`
+	Cover         string       `json:"cover,omitempty"`
 	Level         string       `json:"level,omitempty"`
 	AgeRange      string       `json:"age_range,omitempty"`
 	Media         MediaInfo    `json:"media"`
@@ -111,6 +112,9 @@ func (m *Manifest) Validate() error {
 	}
 	if strings.TrimSpace(m.Title) == "" {
 		return errors.New("title is required")
+	}
+	if err := ValidateAssetRelPath(m.Cover); err != nil {
+		return fmt.Errorf("cover: %w", err)
 	}
 	if m.Media.VideoCutSec < 0 {
 		return errors.New("media.video_cut_sec must be >= 0")

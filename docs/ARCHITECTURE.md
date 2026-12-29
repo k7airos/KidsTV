@@ -26,6 +26,7 @@ Each episode directory may contain an optional `.lesson/` folder with a `.ignore
     ├── .ignore                   # Empty file preventing Jellyfin indexing
     └── 01/                       # Matches video filename stem ("01")
         ├── manifest.json         # Strict v1 lesson script
+        ├── cover.webp            # Optional clean mid-animation episode cover (preferred over Jellyfin thumb)
         ├── cards/                # Flashcard images (.webp / .svg / .png)
         ├── audio/                # Normal / slow / prompt / praise clips (.mp3, -16 LUFS)
         └── book/                 # Picture-book pages (.webp / .svg / .png)
@@ -42,6 +43,7 @@ Episodes without a `.lesson/<stem>/manifest.json` gracefully fall back to normal
   "schema_version": 1,
   "lesson_id": "demo-colors-01",
   "title": "Hello Colors",
+  "cover": "cover.webp",
   "level": "Starter",
   "age_range": "2-4",
   "media": {

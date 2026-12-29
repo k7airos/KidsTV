@@ -69,6 +69,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete protocol speci
 | [`clients/nsgo-app/`](clients/nsgo-app/) | **NSGo Cross-Platform Client**: Go-based native app skeleton targeting iOS, iPadOS, macOS, Android `arm64`, and Web against the same `:8097` REST/WebSocket protocol. |
 | [`pipeline/`](pipeline/) | **Lesson Remastering CLI**: reusable Python + FFmpeg CLI for cut-point detection, PDF picture-book splitting, flashcard matching, TTS generation with `-16 LUFS` loudness normalization, `manifest.json` assembly, and QA checks. |
 | [`examples/demo-lesson/`](examples/demo-lesson/) | **100% Original Open-Source Demo Lesson** (`"Hello Colors"`): ready-to-run sample with original CC0 SVG flashcards, picture-book pages, synthesized audio, and sample video. |
+| [`deploy/synology/`](deploy/synology/) | **Synology DSM Deployment Templates**: zero-internet-pull `FROM scratch` Container Manager compose stack and idempotent DSM Boot-up `start.sh` template. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Full architecture, `manifest.json` v1 schema, and WebSocket room specification. |
 
 ---

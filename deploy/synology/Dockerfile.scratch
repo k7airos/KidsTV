@@ -1,0 +1,8 @@
+# Zero-internet-pull scratch image for Synology Container Manager.
+# Place the static Linux amd64/arm64 `kidstv-server` binary and optional `demo-lesson/`
+# directory next to this Dockerfile before building in Container Manager.
+FROM scratch
+COPY kidstv-server /kidstv-server
+COPY demo-lesson /demo-lesson
+EXPOSE 8097
+ENTRYPOINT ["/kidstv-server"]

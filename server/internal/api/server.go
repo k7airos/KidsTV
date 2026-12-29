@@ -251,6 +251,10 @@ func (s *Server) demoEpisodes() []EpisodeDTO {
 		return []EpisodeDTO{}
 	}
 	rec, _ := s.store.GetLesson(entry.Key)
+	imageURL := "/api/lessons/" + entry.Key + "/assets/cards/red.svg"
+	if coverRel := resolveSidecarCover(entry.Dir, m.Cover); coverRel != "" {
+		imageURL = "/api/lessons/" + entry.Key + "/assets/" + coverRel
+	}
 	return []EpisodeDTO{{
 		ID:          entry.Key,
 		LessonKey:   entry.Key,
@@ -259,13 +263,31 @@ func (s *Server) demoEpisodes() []EpisodeDTO {
 		DurationSec: m.Media.DurationSec,
 		Played:      rec.PlayCount > 0,
 		StreamURL:   "/api/lessons/" + entry.Key + "/assets/" + m.Media.RelativePath,
-		ImageURL:    "/api/lessons/" + entry.Key + "/assets/cards/red.svg",
+		ImageURL:    imageURL,
 		HasLesson:   true,
 		VideoCutSec: m.Media.VideoCutSec,
 		ManifestURL: "/api/lessons/" + entry.Key + "/manifest",
 		Stars:       rec.Stars,
 		PlayCount:   rec.PlayCount,
 	}}
+}
+
+func resolveSidecarCover(sidecarDir, manifestCover string) string {
+	candidates := make([]string, 0, 2)
+	if manifestCover != "" && manifest.ValidateAssetRelPath(manifestCover) == nil {
+		candidates = append(candidates, manifestCover)
+	}
+	if manifestCover != "cover.webp" {
+		candidates = append(candidates, "cover.webp")
+	}
+	for _, rel := range candidates {
+		full := filepath.Join(sidecarDir, filepath.FromSlash(rel))
+		info, err := os.Stat(full)
+		if err == nil && !info.IsDir() && info.Size() > 0 {
+			return filepath.ToSlash(rel)
+		}
+	}
+	return ""
 }
 
 func (s *Server) enrichEpisode(ep jellyfin.Episode) EpisodeDTO {
@@ -297,6 +319,9 @@ func (s *Server) enrichEpisode(ep jellyfin.Episode) EpisodeDTO {
 			dto.ManifestURL = "/api/lessons/" + lessonKey + "/manifest"
 			if m.Title != "" {
 				dto.Title = m.Title
+			}
+			if coverRel := resolveSidecarCover(sidecarDir, m.Cover); coverRel != "" {
+				dto.ImageURL = "/api/lessons/" + lessonKey + "/assets/" + coverRel
 			}
 		} else {
 			log.Printf("warn: invalid sidecar manifest for %s: %v", ep.HostPath, err)
@@ -360,7 +385,7 @@ func (s *Server) handleLessons(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", ct)
 			}
 		}
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, absTarget)
 	default:
 		writeError(w, http.StatusNotFound, "unknown lesson subroute")

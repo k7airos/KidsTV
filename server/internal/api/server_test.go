@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/k7airos/kidstv/server/internal/config"
+	"github.com/k7airos/kidstv/server/internal/jellyfin"
 	"github.com/k7airos/kidstv/server/internal/progress"
 )
 
@@ -171,5 +173,62 @@ func TestWebSocketRoomSync(t *testing.T) {
 	}
 	if !gotSpeak {
 		t.Fatalf("tv did not receive companion activity.speak_detected")
+	}
+}
+
+func TestEnrichEpisodePrefersSidecarCoverAndFallsBack(t *testing.T) {
+	store, err := progress.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open progress: %v", err)
+	}
+	srv, err := NewServer(config.Config{Addr: ":0", DefaultRoom: "1001"}, store)
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+
+	weekDir := t.TempDir()
+	epWithCover := filepath.Join(weekDir, "01.mp4")
+	sidecar1 := filepath.Join(weekDir, ".lesson", "01")
+	if err := os.MkdirAll(sidecar1, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest1 := `{"schema_version":1,"lesson_id":"t/01","title":"Ep 01","cover":"cover.webp","media":{"relative_path":"01.mp4","video_cut_sec":10,"duration_sec":20},"activities":[{"id":"a1","type":"speak_card","word":"sun"}],"reward":{"stars":3}}`
+	if err := os.WriteFile(filepath.Join(sidecar1, "manifest.json"), []byte(manifest1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sidecar1, "cover.webp"), []byte("RIFFfakewebp"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	dto1 := srv.enrichEpisode(jellyfin.Episode{
+		ID:       "item01",
+		Name:     "01",
+		HostPath: epWithCover,
+		ImageURL: "http://jf.local/Items/item01/Images/Primary",
+	})
+	wantURL := "/api/lessons/jf_item01/assets/cover.webp"
+	if dto1.ImageURL != wantURL {
+		t.Fatalf("expected sidecar cover %q, got %q", wantURL, dto1.ImageURL)
+	}
+
+	// Episode with manifest but no cover.webp should fall back to Jellyfin ImageURL
+	epNoCover := filepath.Join(weekDir, "02.mp4")
+	sidecar2 := filepath.Join(weekDir, ".lesson", "02")
+	if err := os.MkdirAll(sidecar2, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest2 := `{"schema_version":1,"lesson_id":"t/02","title":"Ep 02","media":{"relative_path":"02.mp4","video_cut_sec":10,"duration_sec":20},"activities":[{"id":"a1","type":"speak_card","word":"moon"}],"reward":{"stars":3}}`
+	if err := os.WriteFile(filepath.Join(sidecar2, "manifest.json"), []byte(manifest2), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fallbackJF := "http://jf.local/Items/item02/Images/Primary"
+	dto2 := srv.enrichEpisode(jellyfin.Episode{
+		ID:       "item02",
+		Name:     "02",
+		HostPath: epNoCover,
+		ImageURL: fallbackJF,
+	})
+	if dto2.ImageURL != fallbackJF {
+		t.Fatalf("expected jellyfin fallback %q, got %q", fallbackJF, dto2.ImageURL)
 	}
 }

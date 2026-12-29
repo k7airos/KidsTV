@@ -71,7 +71,7 @@
     var ws = new WebSocket(url);
     state.ws = ws;
     ws.onopen = function () {
-      el("comp-status").textContent = "已连接客厅电视";
+      el("comp-status").textContent = "已连接电视";
       el("comp-status").className = "comp-status ok";
     };
     ws.onmessage = function (ev) {
@@ -114,9 +114,9 @@
     }
     if (msg.type === "stage.feedback") {
       if (p.kind === "wrong") {
-        showFeedback("再试试哦 ~ " + (p.message || ""), true);
+        showFeedback(p.message || "再听一次试试哦", true);
       } else {
-        showFeedback("🌟 " + (p.message || "太棒啦!"), false);
+        showFeedback("🌟 " + (p.message || "太棒啦！"), false);
       }
     }
   }
@@ -145,7 +145,7 @@
   function startMicVAD(activityId, meterEl) {
     stopMic();
     if (!canUseMicVAD()) {
-      showFeedback("局域网 HTTP 请直接点下方大声说话按钮", true);
+      showFeedback("请直接点下方大按钮完成跟读", true);
       return;
     }
     navigator.mediaDevices.getUserMedia({ audio: true })
@@ -182,7 +182,7 @@
                 level: Number(rms.toFixed(3)),
                 source: "mic_vad"
               });
-              showFeedback("🎤 听到你大声读出来啦!", false);
+              showFeedback("🎤 听到你大声读出来啦！", false);
               return;
             }
           } else {
@@ -206,7 +206,7 @@
       root.innerHTML =
         '<div class="waiting-card">' +
           '<div class="waiting-icon">📺</div>' +
-          '<h2>电视正在课程大厅</h2>' +
+          '<h2>电视正在选课大厅</h2>' +
           '<p>在电视上打开任意一节互动课，或点下方直接开始第 1 集。</p>' +
           '<button id="btn-start-first" class="touch-btn amber giant" type="button">▶ 开始第 1 集课程</button>' +
         '</div>';
@@ -232,7 +232,7 @@
           '<button id="c-replay" class="touch-btn sky" type="button">↺ 重播</button>' +
           '<button id="c-exit" class="touch-btn" type="button">↩ 返回大厅</button>' +
         '</div>' +
-        '<button id="c-skip" class="touch-btn amber giant" type="button">✨ 直接进入互动关卡</button>';
+        '<button id="c-skip" class="touch-btn amber giant" type="button">进入互动关卡 ➔</button>';
       root.appendChild(card);
       el("c-play").onclick = function () { sendWS("player.control", { action: "play" }); };
       el("c-pause").onclick = function () { sendWS("player.control", { action: "pause" }); };
@@ -246,11 +246,11 @@
       var cCard = document.createElement("div");
       cCard.className = "panel-card";
       cCard.innerHTML =
-        '<div class="waiting-icon">🎉</div>' +
-        '<h2>通关成功！★ ★ ★</h2>' +
-        '<p class="panel-sub">宝贝太棒啦！</p>' +
+        '<div class="comp-stars">★ ★ ★</div>' +
+        '<h2>太棒啦！完成本课</h2>' +
+        '<p class="panel-sub">已为宝贝收好小星星</p>' +
         '<button id="c-next-ep" class="touch-btn primary giant" type="button">下一集 ➔</button>' +
-        '<button id="c-back-home" class="touch-btn" style="margin-top:12px" type="button">返回选课大厅</button>';
+        '<button id="c-back-home" class="touch-btn btn-spacer" type="button">返回选课大厅</button>';
       root.appendChild(cCard);
       el("c-next-ep").onclick = function () { sendWS("player.control", { action: "next_episode" }); };
       el("c-back-home").onclick = function () { sendWS("player.control", { action: "exit" }); };
@@ -289,10 +289,10 @@
     w.textContent = act.word;
     card.appendChild(w);
 
-    if (act.phonetic || act.zh) {
+    if (act.zh || act.phonetic) {
       var ph = document.createElement("div");
       ph.className = "comp-phonetic";
-      ph.textContent = (act.phonetic || "") + (act.zh ? " · " + act.zh : "");
+      ph.textContent = (act.zh || "") + (act.zh && act.phonetic ? " · " : "") + (act.phonetic || "");
       card.appendChild(ph);
     }
 
@@ -320,7 +320,7 @@
       var vadBtn = document.createElement("button");
       vadBtn.type = "button";
       vadBtn.className = "touch-btn primary";
-      vadBtn.textContent = "🎙️ 开启近场麦自动收音";
+      vadBtn.textContent = "🎙️ 开启自动收音";
       var meterBg = document.createElement("div");
       meterBg.className = "vad-meter-bg";
       var meterFill = document.createElement("div");
@@ -335,7 +335,7 @@
     var btnTapSpeak = document.createElement("button");
     btnTapSpeak.type = "button";
     btnTapSpeak.className = "touch-btn amber giant";
-    btnTapSpeak.textContent = "🎤 大声读出来！点我过关";
+    btnTapSpeak.textContent = "🎤 读完啦！点我过关";
     btnTapSpeak.onclick = function () {
       sendWS("activity.speak_detected", {
         activity_id: act.id,
@@ -352,25 +352,26 @@
     card.className = "panel-card";
 
     var h = document.createElement("h2");
-    h.textContent = act.prompt_text || "听一听，点一点！";
+    h.textContent = act.prompt_text || "听一听，点一点";
     card.appendChild(h);
 
     var btnListen = document.createElement("button");
     btnListen.type = "button";
-    btnListen.className = "touch-btn sky";
-    btnListen.style.marginTop = "12px";
+    btnListen.className = "touch-btn sky btn-spacer";
     btnListen.textContent = "🔊 再听一遍问题";
     btnListen.onclick = function () { playLocalAudio(act.prompt_audio); };
     card.appendChild(btnListen);
 
-    var grid = document.createElement("div");
-    grid.className = "pick-grid";
     var opts = act.options || [];
+    var useRowLayout = opts.length >= 3;
+    var container = document.createElement("div");
+    container.className = useRowLayout ? "pick-list" : "pick-grid";
+
     for (var i = 0; i < opts.length; i++) {
       (function (opt) {
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "comp-opt";
+        btn.className = useRowLayout ? "comp-opt-row" : "comp-opt";
         if (opt.image) {
           var img = document.createElement("img");
           img.src = assetURL(opt.image);
@@ -387,10 +388,10 @@
             option_id: opt.id
           });
         };
-        grid.appendChild(btn);
+        container.appendChild(btn);
       })(opts[i]);
     }
-    card.appendChild(grid);
+    card.appendChild(container);
     root.appendChild(card);
   }
 
@@ -403,7 +404,7 @@
     card.className = "panel-card";
 
     var title = document.createElement("h2");
-    title.textContent = (act.title || "点读绘本") + " (" + (pageIdx + 1) + "/" + pages.length + ")";
+    title.textContent = (act.title || "点读绘本") + " · " + (pageIdx + 1) + "/" + pages.length;
     card.appendChild(title);
 
     var canvas = document.createElement("div");
@@ -457,7 +458,7 @@
     var btnNext = document.createElement("button");
     btnNext.type = "button";
     btnNext.className = "touch-btn primary";
-    btnNext.textContent = pageIdx >= pages.length - 1 ? "读完拿星星 ★" : "下一页 ▶";
+    btnNext.textContent = pageIdx >= pages.length - 1 ? "完成拿星星 ★" : "下一页 ▶";
     btnNext.onclick = function () {
       sendWS("book.turn_page", { page_index: pageIdx + 1 });
     };
@@ -468,9 +469,8 @@
 
     var btnRead = document.createElement("button");
     btnRead.type = "button";
-    btnRead.className = "touch-btn sky";
-    btnRead.style.marginTop = "12px";
-    btnRead.textContent = "🔊 点读本页";
+    btnRead.className = "touch-btn sky btn-spacer";
+    btnRead.textContent = "🔊 朗读本页";
     btnRead.onclick = function () { playLocalAudio(page.audio); };
     card.appendChild(btnRead);
 

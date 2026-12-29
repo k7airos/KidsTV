@@ -1,0 +1,32 @@
+services:
+  kidstv:
+    build:
+      context: .
+      dockerfile: Dockerfile.scratch
+    image: kidstv-server:local
+    container_name: kidstv-server
+    # Match your Synology admin/media user UID:GID (check via `id` over SSH)
+    user: "1026:100"
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+      - KIDSTV_ADDR=:8097
+      - KIDSTV_PUBLIC_URL=http://<YOUR_NAS_LAN_IP>:8097
+      - KIDSTV_JELLYFIN_URL=http://<YOUR_NAS_LAN_IP>:8096
+      - KIDSTV_JELLYFIN_USER=<YOUR_KID_JELLYFIN_USER>
+      - KIDSTV_JELLYFIN_PASSWORD=
+      # Keep KIDSTV_MEDIA_ROOT aligned with the path Jellyfin reports inside its container
+      - KIDSTV_MEDIA_ROOT=/media/kids-english
+      - KIDSTV_JELLYFIN_MEDIA_PREFIX=/media/kids-english
+      - KIDSTV_DEMO_DIR=/demo-lesson
+      - KIDSTV_DATA_DIR=/data
+      - KIDSTV_DEFAULT_ROOM=1001
+    volumes:
+      - /volume1/kids-english:/media/kids-english:ro
+      - /volume1/docker/kidstv/data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
