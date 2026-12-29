@@ -6,6 +6,12 @@
     phase: "browsing", // browsing | playing_video | activity | celebration
     roomCode: "1001",
     companionCount: 0,
+    controlMode: "autonomous",
+    stateVersion: 1,
+    injectedCard: null,
+    injectedShownAt: 0,
+    injectedFocusIdx: 0,
+    activityShownAt: 0,
     qrManualOverride: null, // null = auto (hide when connected), true = show, false = hide
     libraries: [],
     folders: [],
@@ -25,6 +31,7 @@
     ws: null,
     autoTimer: null,
     toastTimer: null,
+    hintTimer: null,
     starTimers: [],
     totalStars: 0,
     cutTriggered: false
@@ -111,6 +118,216 @@
     state.toastTimer = setTimeout(function () {
       toast.className = "feedback-toast hidden";
     }, 1500);
+  }
+
+  function showAgentHint(text, tone, durationMs, audioUrl) {
+    var bar = el("agent-hint-bar");
+    if (!bar || !text) return;
+    var cls = "agent-hint-bar";
+    if (tone === "praise") cls += " praise";
+    else if (tone === "guide") cls += " guide";
+    bar.textContent = text;
+    bar.className = cls;
+    if (audioUrl && audioUrl.indexOf("/") === 0) {
+      playStageAudio(audioUrl);
+    }
+    if (state.hintTimer) clearTimeout(state.hintTimer);
+    var ms = durationMs && durationMs >= 1500 ? durationMs : 4500;
+    state.hintTimer = setTimeout(function () {
+      bar.className = "agent-hint-bar hidden";
+    }, ms);
+  }
+
+  function renderInjectedCard(card) {
+    var overlay = el("injected-overlay");
+    var box = el("injected-card-box");
+    if (!overlay || !box) return;
+    if (!card) {
+      state.injectedCard = null;
+      box.innerHTML = "";
+      overlay.className = "injected-overlay hidden";
+      return;
+    }
+    state.injectedCard = card;
+    state.injectedShownAt = Date.now();
+    state.injectedFocusIdx = 0;
+    box.innerHTML = "";
+
+    var badge = document.createElement("div");
+    badge.className = "injected-badge";
+    badge.textContent = card.title ? ("✨ " + card.title) : "✨ 互动小卡片";
+    box.appendChild(badge);
+
+    var prompt = document.createElement("div");
+    prompt.className = "injected-prompt";
+    prompt.textContent = card.prompt || "";
+    box.appendChild(prompt);
+
+    if (card.word || card.zh) {
+      var wr = document.createElement("div");
+      wr.className = "injected-word-row";
+      if (card.word) {
+        var wd = document.createElement("span");
+        wd.className = "injected-word";
+        wd.textContent = card.word;
+        wr.appendChild(wd);
+      }
+      if (card.zh) {
+        var zh = document.createElement("span");
+        zh.className = "injected-zh";
+        zh.textContent = card.zh;
+        wr.appendChild(zh);
+      }
+      box.appendChild(wr);
+    }
+
+    var opts = card.options || [];
+    if (opts.length > 0) {
+      var optsRow = document.createElement("div");
+      optsRow.className = "injected-options";
+      for (var i = 0; i < opts.length; i++) {
+        (function (opt) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "injected-opt injected-focus-item";
+          btn.setAttribute("data-opt-id", opt.id);
+          if (opt.image) {
+            var img = document.createElement("img");
+            img.src = opt.image;
+            img.alt = opt.label;
+            btn.appendChild(img);
+          } else if (opt.emoji) {
+            var em = document.createElement("div");
+            em.className = "injected-opt-emoji";
+            em.textContent = opt.emoji;
+            btn.appendChild(em);
+          }
+          var lbl = document.createElement("div");
+          lbl.className = "injected-opt-label";
+          lbl.textContent = opt.label;
+          btn.appendChild(lbl);
+          btn.onclick = function () {
+            handleInjectedAnswer(opt.id, "tv", Date.now() - state.injectedShownAt);
+          };
+          optsRow.appendChild(btn);
+        })(opts[i]);
+      }
+      box.appendChild(optsRow);
+    }
+
+    var actsRow = document.createElement("div");
+    actsRow.className = "injected-actions";
+    if (opts.length === 0) {
+      var btnDone = document.createElement("button");
+      btnDone.type = "button";
+      btnDone.className = "stage-btn primary injected-focus-item";
+      btnDone.textContent = "我完成啦 ✓";
+      btnDone.onclick = function () {
+        handleInjectedAnswer("done", "tv", Date.now() - state.injectedShownAt);
+      };
+      actsRow.appendChild(btnDone);
+    }
+    if (card.allow_dismiss !== false) {
+      var btnClose = document.createElement("button");
+      btnClose.type = "button";
+      btnClose.className = "stage-btn injected-focus-item";
+      btnClose.textContent = "继续上课";
+      btnClose.onclick = function () {
+        dismissInjectedCard();
+      };
+      actsRow.appendChild(btnClose);
+    }
+    if (actsRow.children.length > 0) {
+      box.appendChild(actsRow);
+    }
+
+    overlay.className = "injected-overlay";
+    updateInjectedFocus();
+    if (card.audio_url && card.audio_url.indexOf("/") === 0) {
+      playStageAudio(card.audio_url);
+    }
+  }
+
+  function updateInjectedFocus() {
+    var items = document.querySelectorAll("#injected-card-box .injected-focus-item");
+    if (items.length === 0) return;
+    if (state.injectedFocusIdx < 0) state.injectedFocusIdx = 0;
+    if (state.injectedFocusIdx >= items.length) state.injectedFocusIdx = items.length - 1;
+    for (var i = 0; i < items.length; i++) {
+      items[i].className = items[i].className.replace(/\bfocused\b/g, "").replace(/\s+/g, " ").trim();
+      if (i === state.injectedFocusIdx) {
+        items[i].className += " focused";
+      }
+    }
+  }
+
+  function handleInjectedAnswer(optionId, sourceDevice, latencyMs) {
+    var card = state.injectedCard;
+    if (!card) return;
+    var expected = card.answer_id || "";
+    var isCorrect = !expected || optionId === expected;
+    var lat = typeof latencyMs === "number" && latencyMs >= 0 ? Math.round(latencyMs) : Math.max(0, Date.now() - state.injectedShownAt);
+
+    sendWS("telemetry.card_tapped", {
+      lesson_id: state.currentEpisode ? state.currentEpisode.lesson_key : "",
+      activity_id: card.card_id || "injected_card",
+      card_id: card.card_id || "",
+      chosen_id: optionId,
+      expected_id: expected,
+      correct: isCorrect,
+      latency_ms: lat,
+      source_device: sourceDevice || "tv",
+      injected: true
+    });
+
+    var cards = document.querySelectorAll("#injected-card-box .injected-opt");
+    var matched = null;
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute("data-opt-id") === optionId) {
+        matched = cards[i];
+        break;
+      }
+    }
+
+    if (isCorrect) {
+      if (matched) matched.className += " correct";
+      playChime("correct");
+      showAgentHint("🌟 太棒啦！回答正确", "praise", 2000, "");
+      sendWS("stage.feedback", {
+        kind: "correct",
+        activity_id: card.card_id || "",
+        option_id: optionId,
+        message: "太棒啦！"
+      });
+      var completedId = card.card_id;
+      setTimeout(function () {
+        if (state.injectedCard && state.injectedCard.card_id === completedId) {
+          sendWS("injected.completed", { card_id: completedId, option_id: optionId });
+          renderInjectedCard(null);
+        }
+      }, 1050);
+    } else {
+      if (matched) {
+        matched.className += " wrong";
+        setTimeout(function () {
+          matched.className = matched.className.replace(/\bwrong\b/g, "").replace(/\s+/g, " ").trim();
+        }, 700);
+      }
+      playChime("wrong");
+      showAgentHint("再试一次哦 ~", "guide", 2200, "");
+      sendWS("stage.feedback", {
+        kind: "wrong",
+        activity_id: card.card_id || "",
+        option_id: optionId,
+        message: "再试一次哦"
+      });
+    }
+  }
+
+  function dismissInjectedCard() {
+    var card = state.injectedCard;
+    renderInjectedCard(null);
+    sendWS("injected.dismiss", { card_id: card ? card.card_id : "" });
   }
 
   function clearAutoTimer() {
@@ -285,19 +502,45 @@
       }
       return;
     }
+    if (msg.type === "room.control") {
+      if (typeof p.state_version === "number") {
+        state.stateVersion = p.state_version;
+      }
+      state.controlMode = p.control_mode || "autonomous";
+      if (p.injected_card) {
+        if (!state.injectedCard || state.injectedCard.card_id !== p.injected_card.card_id) {
+          renderInjectedCard(p.injected_card);
+        }
+      } else if (state.injectedCard) {
+        renderInjectedCard(null);
+      }
+      return;
+    }
+    if (msg.type === "agent.command") {
+      handleAgentCommand(p);
+      return;
+    }
+    if (msg.type === "injected.answer") {
+      handleInjectedAnswer(p.option_id || "", p.source_device || "companion", p.latency_ms);
+      return;
+    }
+    if (msg.type === "injected.dismiss") {
+      renderInjectedCard(null);
+      return;
+    }
     if (msg.type === "player.control") {
       handlePlayerControl(p);
       return;
     }
     if (msg.type === "activity.speak_detected") {
       if (state.phase === "activity") {
-        handleSpeakSuccess(p.source || "companion");
+        handleSpeakSuccess(p.source || "companion", true);
       }
       return;
     }
     if (msg.type === "activity.answer") {
       if (state.phase === "activity") {
-        handlePickAnswer(p.option_id || "");
+        handlePickAnswer(p.option_id || "", "companion", p.latency_ms);
       }
       return;
     }
@@ -318,6 +561,83 @@
         flashBookHotspot(p.word || "", p.audio || "");
       }
       return;
+    }
+  }
+
+  function handleAgentCommand(p) {
+    var cmd = p.command || "";
+    if (cmd === "inject_card" && p.card) {
+      renderInjectedCard(p.card);
+      return;
+    }
+    if (cmd === "speak_hint") {
+      showAgentHint(p.text || "", p.tone || "encourage", p.duration_ms || 4500, p.audio_url || "");
+      return;
+    }
+    if (cmd === "release_control") {
+      renderInjectedCard(null);
+      return;
+    }
+    if (cmd === "start_lesson") {
+      var skipVideo = !!p.skip_video;
+      var targetKey = p.lesson_key || "";
+      if (targetKey) {
+        for (var i = 0; i < state.episodes.length; i++) {
+          if (state.episodes[i].lesson_key === targetKey || state.episodes[i].id === targetKey) {
+            state.selectedEpisodeIdx = i;
+            startEpisode(state.episodes[i], skipVideo);
+            return;
+          }
+        }
+        // Fallback: load manifest directly by lesson_key
+        httpJSON("/api/lessons/" + encodeURIComponent(targetKey) + "/manifest", null, function (err, data) {
+          if (err || !data || !data.manifest) return;
+          var syntheticEp = {
+            id: data.jellyfin_item_id || targetKey,
+            lesson_key: targetKey,
+            title: data.manifest.title || targetKey,
+            name: data.manifest.title || targetKey,
+            has_lesson: true,
+            video_cut_sec: data.manifest.media ? data.manifest.media.video_cut_sec : 0,
+            duration_sec: data.manifest.media ? data.manifest.media.duration_sec : 0,
+            manifest_url: "/api/lessons/" + encodeURIComponent(targetKey) + "/manifest",
+            stream_url: data.manifest.media && data.manifest.media.relative_path
+              ? (data.asset_base || "") + data.manifest.media.relative_path
+              : ""
+          };
+          state.currentEpisode = syntheticEp;
+          state.currentManifest = data.manifest;
+          state.assetBase = data.asset_base || "";
+          enterInteractiveStage();
+        });
+        return;
+      }
+      var idx = typeof p.episode_index === "number" ? p.episode_index : 0;
+      if (state.episodes[idx]) {
+        state.selectedEpisodeIdx = idx;
+        startEpisode(state.episodes[idx], skipVideo);
+      }
+      return;
+    }
+    if (cmd === "set_stage") {
+      var phase = p.phase || "";
+      if (phase === "browsing") {
+        exitToLobby();
+      } else if (phase === "celebration") {
+        completeLessonAndCelebrate(true);
+      } else if (phase === "activity" && state.currentManifest) {
+        stopVideoPlayback();
+        state.phase = "activity";
+        setView("view-stage");
+        el("stage-lesson-title").textContent = state.currentManifest.title || (state.currentEpisode ? state.currentEpisode.title : "互动课堂");
+        if (typeof p.activity_index === "number" && p.activity_index >= 0) {
+          state.activityIdx = p.activity_index;
+        }
+        if (typeof p.book_page === "number" && p.book_page >= 0) {
+          state.bookPageIdx = p.book_page;
+        }
+        renderCurrentActivity();
+      }
     }
   }
 
@@ -555,7 +875,7 @@
   }
 
   // ---- Episode & Video Lifecycle ----
-  function startEpisode(ep) {
+  function startEpisode(ep, skipVideo) {
     clearAutoTimer();
     clearStarTimers();
     state.currentEpisode = ep;
@@ -565,13 +885,24 @@
     state.bookPageIdx = 0;
     state.cutTriggered = false;
 
+    sendWS("lesson.started", {
+      lesson_id: ep.lesson_key || ep.id,
+      title: ep.title || ep.name,
+      has_lesson: !!ep.has_lesson,
+      video_cut_sec: ep.video_cut_sec || 0
+    });
+
     if (ep.has_lesson && ep.manifest_url) {
       httpJSON(ep.manifest_url, null, function (err, data) {
         if (!err && data && data.manifest) {
           state.currentManifest = data.manifest;
           state.assetBase = data.asset_base || "";
         }
-        beginVideoPhase(ep);
+        if (skipVideo && state.currentManifest) {
+          enterInteractiveStage();
+        } else {
+          beginVideoPhase(ep);
+        }
       });
     } else {
       beginVideoPhase(ep);
@@ -608,6 +939,10 @@
       if (cutSec > 0 && !state.cutTriggered && cur >= cutSec) {
         state.cutTriggered = true;
         vid.pause();
+        sendWS("video.cut_reached", {
+          lesson_id: ep.lesson_key || ep.id,
+          video_cut_sec: cutSec
+        });
         enterInteractiveStage();
       }
     };
@@ -643,6 +978,12 @@
   window.onNativeVideoCutReached = function () {
     if (state.phase === "playing_video" && !state.cutTriggered) {
       state.cutTriggered = true;
+      if (state.currentEpisode) {
+        sendWS("video.cut_reached", {
+          lesson_id: state.currentEpisode.lesson_key || state.currentEpisode.id,
+          video_cut_sec: state.currentEpisode.video_cut_sec || 0
+        });
+      }
       enterInteractiveStage();
     }
   };
@@ -700,6 +1041,7 @@
     renderStepDots();
     var act = acts[state.activityIdx];
     state.stageFocusIdx = 0;
+    state.activityShownAt = Date.now();
     var body = el("stage-body");
     body.innerHTML = "";
 
@@ -819,9 +1161,18 @@
     }
   }
 
-  function handleSpeakSuccess(source) {
+  function handleSpeakSuccess(source, fromCompanion) {
     clearAutoTimer();
     var act = state.currentManifest && state.currentManifest.activities[state.activityIdx];
+    if (!fromCompanion) {
+      sendWS("activity.speak_detected", {
+        lesson_id: state.currentEpisode ? state.currentEpisode.lesson_key : "",
+        activity_id: act ? act.id : "",
+        duration_ms: Math.max(0, Date.now() - state.activityShownAt),
+        source: source || "tv_dpad",
+        source_device: "tv"
+      });
+    }
     playChime("correct");
     showToast("🌟 读得真棒！", true);
     sendWS("stage.feedback", {
@@ -880,7 +1231,7 @@
         lbl.textContent = opt.label;
         card.appendChild(lbl);
         card.onclick = function () {
-          handlePickAnswer(opt.id);
+          handlePickAnswer(opt.id, "tv", Date.now() - state.activityShownAt);
         };
         optsBox.appendChild(card);
       })(options[i]);
@@ -891,7 +1242,7 @@
     playStageAudio(act.prompt_audio);
   }
 
-  function handlePickAnswer(optionId) {
+  function handlePickAnswer(optionId, sourceDevice, latencyMs) {
     var act = state.currentManifest && state.currentManifest.activities[state.activityIdx];
     if (!act || act.type !== "listen_pick") return;
     var cards = document.querySelectorAll(".pick-card");
@@ -902,7 +1253,19 @@
         break;
       }
     }
-    if (optionId === act.answer_id) {
+    var isCorrect = optionId === act.answer_id;
+    var lat = typeof latencyMs === "number" && latencyMs >= 0 ? Math.round(latencyMs) : Math.max(0, Date.now() - state.activityShownAt);
+    sendWS("telemetry.card_tapped", {
+      lesson_id: state.currentEpisode ? state.currentEpisode.lesson_key : "",
+      activity_id: act.id,
+      chosen_id: optionId,
+      expected_id: act.answer_id || "",
+      correct: isCorrect,
+      latency_ms: lat,
+      source_device: sourceDevice || "tv",
+      injected: false
+    });
+    if (isCorrect) {
       if (matchedCard) matchedCard.className += " correct";
       playChime("correct");
       showToast("🎉 答对啦！", true);
@@ -1114,6 +1477,7 @@
         body: JSON.stringify({
           lesson_key: ep.lesson_key,
           jellyfin_item_id: ep.id,
+          room_code: state.roomCode,
           title: ep.title || ep.name,
           stars: stars,
           sticker_id: reward.sticker_id || "",
@@ -1187,6 +1551,10 @@
 
   // ---- D-Pad Navigation Engine ----
   function handleDpad(key) {
+    if (state.injectedCard) {
+      handleInjectedDpad(key);
+      return;
+    }
     if (state.phase === "browsing") {
       handleLobbyDpad(key);
     } else if (state.phase === "playing_video") {
@@ -1195,6 +1563,27 @@
       handleStageDpad(key);
     } else if (state.phase === "celebration") {
       handleCelebrationDpad(key);
+    }
+  }
+
+  function handleInjectedDpad(key) {
+    var items = document.querySelectorAll("#injected-card-box .injected-focus-item");
+    if (key === "BACK") {
+      if (state.injectedCard && state.injectedCard.allow_dismiss !== false) {
+        dismissInjectedCard();
+      }
+      return;
+    }
+    if (key === "LEFT" && state.injectedFocusIdx > 0) {
+      state.injectedFocusIdx--;
+      updateInjectedFocus();
+    } else if (key === "RIGHT" && state.injectedFocusIdx < items.length - 1) {
+      state.injectedFocusIdx++;
+      updateInjectedFocus();
+    } else if (key === "CENTER") {
+      if (items[state.injectedFocusIdx]) {
+        items[state.injectedFocusIdx].click();
+      }
     }
   }
 

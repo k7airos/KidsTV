@@ -12,7 +12,16 @@ DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 BIN="$DIR/kidstv-server"
 PID_FILE="$DIR/kidstv.pid"
 LOG_FILE="$DIR/kidstv.log"
+ENV_FILE="$DIR/.env"
 MAX_LOG_BYTES=5242880 # 5 MiB rotation cap (keeps 1 backup -> <= 10 MiB total)
+
+# Load optional protected secrets (e.g. KIDSTV_AGENT_TOKEN) from chmod 600 .env
+if [ -f "$ENV_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+fi
 
 # Customize these values for your Synology NAS
 export KIDSTV_ADDR="${KIDSTV_ADDR:-:8097}"

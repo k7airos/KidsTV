@@ -127,6 +127,24 @@ python3 pipeline/kidstv_pipeline.py --help
 
 > **Note**: KidsTV does **not** distribute third-party course media. Use `pipeline/` strictly on content you legitimately own locally, and never commit third-party media to a public repository.
 
+### 4. Connect an External AI Tutor via Built-in MCP (`kidstv-server mcp`)
+
+KidsTV runs **100% offline with zero LLM tokens** in L1 autonomous mode. To optionally attach an AI tutor (Cindy / Claude / Codex) over LAN with fail-closed Bearer auth, set `KIDSTV_AGENT_TOKEN` on the server and add this MCP entry:
+
+```json
+{
+  "mcpServers": {
+    "kidstv": {
+      "command": "/path/to/kidstv-server",
+      "args": ["mcp", "--endpoint", "http://<your-lan-host>:8097"],
+      "env": { "KIDSTV_AGENT_TOKEN": "<your-32-byte-hex-token>" }
+    }
+  }
+}
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#7-ai-takeover-headless-stage-architecture-phase-2) for the 8 MCP tools, `/api/v1/agent/*` control plane, `InteractionEvent` schema, and 15-second AI lease safety contract.
+
 ---
 
 ## Licensing & Trademarks / 开源协议与商业授权

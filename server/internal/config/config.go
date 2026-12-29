@@ -4,6 +4,7 @@ import (
 	"flag"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -21,6 +22,9 @@ type Config struct {
 	DemoDir             string
 	DataDir             string
 	DefaultRoom         string
+	AgentToken          string
+	AgentLeaseSec       int
+	ClipTTLHours        int
 }
 
 // Load parses command-line flags with environment variable defaults.
@@ -39,12 +43,22 @@ func Load(args []string) Config {
 	fs.StringVar(&cfg.DemoDir, "demo-dir", envOr("KIDSTV_DEMO_DIR", "../examples/demo-lesson"), "Directory containing the built-in open-source demo lesson")
 	fs.StringVar(&cfg.DataDir, "data-dir", envOr("KIDSTV_DATA_DIR", "./data"), "Directory for local progress/stars persistence")
 	fs.StringVar(&cfg.DefaultRoom, "default-room", envOr("KIDSTV_DEFAULT_ROOM", "1001"), "Default fixed family room code (4 digits)")
+	fs.StringVar(&cfg.AgentToken, "agent-token", envOr("KIDSTV_AGENT_TOKEN", ""), "Bearer token enabling /api/v1/agent/* (fail-closed when empty)")
+	fs.IntVar(&cfg.AgentLeaseSec, "agent-lease-sec", envIntOr("KIDSTV_AGENT_LEASE_SEC", 15), "AI guided mode heartbeat lease duration in seconds")
+	fs.IntVar(&cfg.ClipTTLHours, "clip-ttl-hours", envIntOr("KIDSTV_CLIP_TTL_HOURS", 168), "Local recorded speech clip retention TTL in hours (default 7 days)")
 	_ = fs.Parse(args)
 
 	cfg.JellyfinURL = strings.TrimRight(strings.TrimSpace(cfg.JellyfinURL), "/")
 	cfg.PublicURL = strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/")
 	cfg.MediaRoot = strings.TrimRight(strings.TrimSpace(cfg.MediaRoot), "/")
 	cfg.JellyfinMediaPrefix = strings.TrimRight(strings.TrimSpace(cfg.JellyfinMediaPrefix), "/")
+	cfg.AgentToken = strings.TrimSpace(cfg.AgentToken)
+	if cfg.AgentLeaseSec <= 0 {
+		cfg.AgentLeaseSec = 15
+	}
+	if cfg.ClipTTLHours <= 0 {
+		cfg.ClipTTLHours = 168
+	}
 	if cfg.PublicURL == "" {
 		cfg.PublicURL = detectPublicURL(cfg.Addr)
 	}
@@ -59,6 +73,15 @@ func (c Config) HasJellyfin() bool {
 func envOr(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok {
 		return v
+	}
+	return fallback
+}
+
+func envIntOr(key string, fallback int) int {
+	if v, ok := os.LookupEnv(key); ok {
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
+			return n
+		}
 	}
 	return fallback
 }

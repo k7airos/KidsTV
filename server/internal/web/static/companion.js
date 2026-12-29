@@ -6,6 +6,8 @@
     roomCode: "1001",
     ws: null,
     tvState: null,
+    injectedCard: null,
+    stageShownAt: 0,
     manifestKey: "",
     manifest: null,
     assetBase: "",
@@ -13,7 +15,8 @@
     micStream: null,
     micCtx: null,
     micRaf: null,
-    feedbackTimer: null
+    feedbackTimer: null,
+    hintTimer: null
   };
 
   function el(id) {
@@ -55,6 +58,24 @@
     }, 1500);
   }
 
+  function showCompHint(text, tone, durationMs, audioUrl) {
+    var bar = el("comp-hint-bar");
+    if (!bar || !text) return;
+    var cls = "comp-hint-bar";
+    if (tone === "praise") cls += " praise";
+    else if (tone === "guide") cls += " guide";
+    bar.textContent = text;
+    bar.className = cls;
+    if (audioUrl && audioUrl.indexOf("/") === 0) {
+      playLocalAudio(audioUrl);
+    }
+    if (state.hintTimer) clearTimeout(state.hintTimer);
+    var ms = durationMs && durationMs >= 1500 ? durationMs : 4500;
+    state.hintTimer = setTimeout(function () {
+      bar.className = "comp-hint-bar hidden";
+    }, ms);
+  }
+
   function sendWS(type, payload) {
     if (!state.ws || state.ws.readyState !== 1) return;
     state.ws.send(JSON.stringify({
@@ -93,6 +114,23 @@
     if (msg.type === "room.peers") {
       el("comp-status").textContent = (p.tv_count > 0) ? "已与电视实时联动" : "房间就绪（等待电视上线）";
       el("comp-status").className = (p.tv_count > 0) ? "comp-status ok" : "comp-status";
+      return;
+    }
+    if (msg.type === "room.control") {
+      state.injectedCard = p.injected_card || null;
+      renderStage();
+      return;
+    }
+    if (msg.type === "agent.command") {
+      if (p.command === "speak_hint") {
+        showCompHint(p.text || "", p.tone || "encourage", p.duration_ms || 4500, p.audio_url || "");
+      } else if (p.command === "inject_card" && p.card) {
+        state.injectedCard = p.card;
+        renderStage();
+      } else if (p.command === "release_control") {
+        state.injectedCard = null;
+        renderStage();
+      }
       return;
     }
     if (msg.type === "state.sync") {
@@ -199,8 +237,13 @@
 
   function renderStage() {
     stopMic();
+    state.stageShownAt = Date.now();
     var root = el("comp-stage");
     root.innerHTML = "";
+    if (state.injectedCard) {
+      renderCompInjected(root, state.injectedCard);
+      return;
+    }
     var s = state.tvState;
     if (!s || s.phase === "browsing") {
       root.innerHTML =
@@ -347,6 +390,92 @@
     root.appendChild(card);
   }
 
+  function renderCompInjected(root, card) {
+    var box = document.createElement("div");
+    box.className = "panel-card";
+
+    var badge = document.createElement("div");
+    badge.className = "comp-injected-badge";
+    badge.textContent = card.title ? ("✨ " + card.title) : "✨ 互动小卡片";
+    box.appendChild(badge);
+
+    var h = document.createElement("h2");
+    h.textContent = card.prompt || "";
+    box.appendChild(h);
+
+    if (card.word || card.zh) {
+      var sub = document.createElement("div");
+      sub.className = "comp-phonetic";
+      sub.textContent = (card.word || "") + (card.word && card.zh ? " · " : "") + (card.zh || "");
+      box.appendChild(sub);
+    }
+
+    var opts = card.options || [];
+    if (opts.length > 0) {
+      var list = document.createElement("div");
+      list.className = "pick-list";
+      for (var i = 0; i < opts.length; i++) {
+        (function (opt) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "comp-opt-row";
+          if (opt.image) {
+            var img = document.createElement("img");
+            img.src = opt.image;
+            img.alt = opt.label;
+            btn.appendChild(img);
+          } else if (opt.emoji) {
+            var em = document.createElement("span");
+            em.className = "comp-opt-emoji";
+            em.textContent = opt.emoji;
+            btn.appendChild(em);
+          }
+          var lbl = document.createElement("div");
+          lbl.className = "comp-opt-label";
+          lbl.textContent = opt.label;
+          btn.appendChild(lbl);
+          btn.onclick = function () {
+            sendWS("injected.answer", {
+              card_id: card.card_id,
+              option_id: opt.id,
+              source_device: "companion",
+              latency_ms: Math.max(0, Date.now() - state.stageShownAt)
+            });
+          };
+          list.appendChild(btn);
+        })(opts[i]);
+      }
+      box.appendChild(list);
+    } else {
+      var doneBtn = document.createElement("button");
+      doneBtn.type = "button";
+      doneBtn.className = "touch-btn amber giant";
+      doneBtn.textContent = "我完成啦 ✓";
+      doneBtn.onclick = function () {
+        sendWS("injected.answer", {
+          card_id: card.card_id,
+          option_id: "done",
+          source_device: "companion",
+          latency_ms: Math.max(0, Date.now() - state.stageShownAt)
+        });
+      };
+      box.appendChild(doneBtn);
+    }
+
+    if (card.allow_dismiss !== false) {
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "touch-btn btn-spacer";
+      closeBtn.textContent = "继续上课";
+      closeBtn.onclick = function () {
+        sendWS("injected.dismiss", { card_id: card.card_id });
+      };
+      box.appendChild(closeBtn);
+    }
+
+    root.appendChild(box);
+  }
+
   function renderCompPick(root, act) {
     var card = document.createElement("div");
     card.className = "panel-card";
@@ -384,8 +513,10 @@
         btn.appendChild(lbl);
         btn.onclick = function () {
           sendWS("activity.answer", {
+            lesson_id: state.tvState ? state.tvState.lesson_key : "",
             activity_id: act.id,
-            option_id: opt.id
+            option_id: opt.id,
+            latency_ms: Math.max(0, Date.now() - state.stageShownAt)
           });
         };
         container.appendChild(btn);
@@ -393,6 +524,92 @@
     }
     card.appendChild(container);
     root.appendChild(card);
+  }
+
+  function renderCompInjected(root, card) {
+    var box = document.createElement("div");
+    box.className = "panel-card";
+
+    var badge = document.createElement("div");
+    badge.className = "comp-injected-badge";
+    badge.textContent = card.title ? ("✨ " + card.title) : "✨ 互动小卡片";
+    box.appendChild(badge);
+
+    var h = document.createElement("h2");
+    h.textContent = card.prompt || "";
+    box.appendChild(h);
+
+    if (card.word || card.zh) {
+      var sub = document.createElement("div");
+      sub.className = "comp-phonetic";
+      sub.textContent = (card.word || "") + (card.word && card.zh ? " · " : "") + (card.zh || "");
+      box.appendChild(sub);
+    }
+
+    var opts = card.options || [];
+    if (opts.length > 0) {
+      var list = document.createElement("div");
+      list.className = "pick-list";
+      for (var i = 0; i < opts.length; i++) {
+        (function (opt) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "comp-opt-row";
+          if (opt.image) {
+            var img = document.createElement("img");
+            img.src = opt.image;
+            img.alt = opt.label;
+            btn.appendChild(img);
+          } else if (opt.emoji) {
+            var em = document.createElement("span");
+            em.className = "comp-opt-emoji";
+            em.textContent = opt.emoji;
+            btn.appendChild(em);
+          }
+          var lbl = document.createElement("div");
+          lbl.className = "comp-opt-label";
+          lbl.textContent = opt.label;
+          btn.appendChild(lbl);
+          btn.onclick = function () {
+            sendWS("injected.answer", {
+              card_id: card.card_id,
+              option_id: opt.id,
+              source_device: "companion",
+              latency_ms: Math.max(0, Date.now() - state.stageShownAt)
+            });
+          };
+          list.appendChild(btn);
+        })(opts[i]);
+      }
+      box.appendChild(list);
+    } else {
+      var doneBtn = document.createElement("button");
+      doneBtn.type = "button";
+      doneBtn.className = "touch-btn amber giant";
+      doneBtn.textContent = "我完成啦 ✓";
+      doneBtn.onclick = function () {
+        sendWS("injected.answer", {
+          card_id: card.card_id,
+          option_id: "done",
+          source_device: "companion",
+          latency_ms: Math.max(0, Date.now() - state.stageShownAt)
+        });
+      };
+      box.appendChild(doneBtn);
+    }
+
+    if (card.allow_dismiss !== false) {
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "touch-btn btn-spacer";
+      closeBtn.textContent = "继续上课";
+      closeBtn.onclick = function () {
+        sendWS("injected.dismiss", { card_id: card.card_id });
+      };
+      box.appendChild(closeBtn);
+    }
+
+    root.appendChild(box);
   }
 
   function renderCompBook(root, act, pageIdx) {
@@ -428,9 +645,12 @@
         hBtn.onclick = function () {
           playLocalAudio(hs.audio);
           sendWS("book.tap_hotspot", {
+            lesson_id: state.tvState ? state.tvState.lesson_key : "",
+            activity_id: act.id,
             page_index: pageIdx,
             word: hs.word,
-            audio: hs.audio || ""
+            audio: hs.audio || "",
+            latency_ms: Math.max(0, Date.now() - state.stageShownAt)
           });
           showFeedback("✨ " + hs.word, false);
         };
@@ -475,6 +695,92 @@
     card.appendChild(btnRead);
 
     root.appendChild(card);
+  }
+
+  function renderCompInjected(root, card) {
+    var box = document.createElement("div");
+    box.className = "panel-card";
+
+    var badge = document.createElement("div");
+    badge.className = "comp-injected-badge";
+    badge.textContent = card.title ? ("✨ " + card.title) : "✨ 互动小卡片";
+    box.appendChild(badge);
+
+    var h = document.createElement("h2");
+    h.textContent = card.prompt || "";
+    box.appendChild(h);
+
+    if (card.word || card.zh) {
+      var sub = document.createElement("div");
+      sub.className = "comp-phonetic";
+      sub.textContent = (card.word || "") + (card.word && card.zh ? " · " : "") + (card.zh || "");
+      box.appendChild(sub);
+    }
+
+    var opts = card.options || [];
+    if (opts.length > 0) {
+      var list = document.createElement("div");
+      list.className = "pick-list";
+      for (var i = 0; i < opts.length; i++) {
+        (function (opt) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "comp-opt-row";
+          if (opt.image) {
+            var img = document.createElement("img");
+            img.src = opt.image;
+            img.alt = opt.label;
+            btn.appendChild(img);
+          } else if (opt.emoji) {
+            var em = document.createElement("span");
+            em.className = "comp-opt-emoji";
+            em.textContent = opt.emoji;
+            btn.appendChild(em);
+          }
+          var lbl = document.createElement("div");
+          lbl.className = "comp-opt-label";
+          lbl.textContent = opt.label;
+          btn.appendChild(lbl);
+          btn.onclick = function () {
+            sendWS("injected.answer", {
+              card_id: card.card_id,
+              option_id: opt.id,
+              source_device: "companion",
+              latency_ms: Math.max(0, Date.now() - state.stageShownAt)
+            });
+          };
+          list.appendChild(btn);
+        })(opts[i]);
+      }
+      box.appendChild(list);
+    } else {
+      var doneBtn = document.createElement("button");
+      doneBtn.type = "button";
+      doneBtn.className = "touch-btn amber giant";
+      doneBtn.textContent = "我完成啦 ✓";
+      doneBtn.onclick = function () {
+        sendWS("injected.answer", {
+          card_id: card.card_id,
+          option_id: "done",
+          source_device: "companion",
+          latency_ms: Math.max(0, Date.now() - state.stageShownAt)
+        });
+      };
+      box.appendChild(doneBtn);
+    }
+
+    if (card.allow_dismiss !== false) {
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "touch-btn btn-spacer";
+      closeBtn.textContent = "继续上课";
+      closeBtn.onclick = function () {
+        sendWS("injected.dismiss", { card_id: card.card_id });
+      };
+      box.appendChild(closeBtn);
+    }
+
+    root.appendChild(box);
   }
 
   function escapeHTML(str) {

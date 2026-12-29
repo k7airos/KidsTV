@@ -945,6 +945,166 @@ html, body {
   color: #F8FAFC;
 }
 
+/* Gentle AI Speak Hint Bar (non-blocking, restrained <= 220ms ease-out) */
+.agent-hint-bar {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 82%;
+  padding: 14px 32px;
+  border-radius: 999px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #F8FAFC;
+  background: rgba(29, 78, 137, 0.96);
+  border: 2px solid rgba(125, 211, 252, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  z-index: 36;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s ease-out;
+}
+
+.agent-hint-bar.praise {
+  background: rgba(23, 150, 92, 0.96);
+  border-color: rgba(134, 239, 172, 0.65);
+}
+
+.agent-hint-bar.guide {
+  background: rgba(180, 108, 22, 0.96);
+  border-color: rgba(253, 224, 71, 0.65);
+}
+
+/* Temporary AI-Injected Interactive Card Overlay (inside tv-main -> zero QR overlap) */
+.injected-overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 48px;
+  background: rgba(13, 20, 36, 0.88);
+  z-index: 32;
+}
+
+.injected-card {
+  width: 100%;
+  max-width: 1180px;
+  background: #1D2B45;
+  border: 3px solid rgba(125, 211, 252, 0.5);
+  border-radius: 34px;
+  padding: 36px 46px;
+  text-align: center;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+}
+
+.injected-badge {
+  display: inline-block;
+  padding: 7px 20px;
+  border-radius: 999px;
+  background: rgba(56, 152, 236, 0.2);
+  border: 2px solid rgba(125, 211, 252, 0.45);
+  color: #BAE6FD;
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+
+.injected-prompt {
+  font-size: 40px;
+  font-weight: 900;
+  color: #F8FAFC;
+  line-height: 1.28;
+}
+
+.injected-word-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.injected-word {
+  font-size: 56px;
+  font-weight: 900;
+  color: #FDE68A;
+  margin-right: 16px;
+}
+
+.injected-zh {
+  font-size: 28px;
+  font-weight: 700;
+  color: #CBD6E8;
+}
+
+.injected-options {
+  margin-top: 30px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.injected-opt {
+  flex: 0 1 280px;
+  min-width: 180px;
+  margin: 0 14px;
+  padding: 22px 20px;
+  border-radius: 26px;
+  background: #FAF6EE;
+  border: 5px solid rgba(203, 213, 225, 0.55);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.18s ease-out, border-color 0.18s ease-out, background-color 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+
+.injected-opt-emoji {
+  font-size: 62px;
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+
+.injected-opt img {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.injected-opt-label {
+  font-size: 32px;
+  font-weight: 900;
+  color: #1E293B;
+  white-space: nowrap;
+}
+
+.injected-opt.correct {
+  border-color: #22B573 !important;
+  background: #DCFCE7;
+  transform: scale(1.03);
+}
+
+.injected-opt.wrong {
+  border-color: #F59E0B !important;
+  background: #FEF3C7;
+}
+
+.injected-actions {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.injected-actions .stage-btn {
+  margin: 0 10px;
+}
+
 /* Responsive support for 1280x720 CSS viewport (common on 1080p Android TV WebView at dpr=1.5) */
 @media (max-width: 1440px), (max-height: 820px) {
   .top-bar {
@@ -1113,5 +1273,33 @@ html, body {
     min-width: 176px;
     padding: 14px 28px;
     font-size: 21px;
+  }
+  .agent-hint-bar {
+    font-size: 19px;
+    padding: 10px 24px;
+  }
+  .injected-card {
+    padding: 24px 32px;
+    border-radius: 26px;
+  }
+  .injected-prompt {
+    font-size: 30px;
+  }
+  .injected-word {
+    font-size: 42px;
+  }
+  .injected-opt {
+    padding: 16px 14px;
+    border-radius: 20px;
+    margin: 0 10px;
+  }
+  .injected-opt-emoji {
+    font-size: 46px;
+  }
+  .injected-opt img {
+    height: 112px;
+  }
+  .injected-opt-label {
+    font-size: 24px;
   }
 }

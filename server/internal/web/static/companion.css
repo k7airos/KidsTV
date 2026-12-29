@@ -371,3 +371,45 @@ html, body {
 .comp-feedback.warn {
   background: #D97706;
 }
+
+.comp-hint-bar {
+  margin: 12px 16px 0 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #EFF6FF;
+  border: 2px solid #93C5FD;
+  color: #1E3A8A;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.comp-hint-bar.praise {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  color: #065F46;
+}
+
+.comp-hint-bar.guide {
+  background: #FFFBEB;
+  border-color: #FCD34D;
+  color: #92400E;
+}
+
+.comp-injected-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 14px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.comp-opt-emoji {
+  font-size: 40px;
+  line-height: 1;
+  margin-right: 16px;
+  flex: 0 0 auto;
+}

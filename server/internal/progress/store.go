@@ -61,6 +61,11 @@ func Open(dataDir string) (*Store, error) {
 	return s, nil
 }
 
+// Dir returns the directory containing progress.json.
+func (s *Store) Dir() string {
+	return filepath.Dir(s.path)
+}
+
 // Snapshot returns a deep copy of current progress.
 func (s *Store) Snapshot() Snapshot {
 	s.mu.RLock()

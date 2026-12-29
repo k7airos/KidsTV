@@ -13,9 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/k7airos/kidstv/server/internal/config"
+	"github.com/k7airos/kidstv/server/internal/events"
 	"github.com/k7airos/kidstv/server/internal/jellyfin"
 	"github.com/k7airos/kidstv/server/internal/manifest"
 	"github.com/k7airos/kidstv/server/internal/progress"
@@ -23,16 +25,18 @@ import (
 	"github.com/k7airos/kidstv/server/internal/web"
 )
 
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // Server exposes the KidsTV Companion Engine HTTP & WebSocket API.
 type Server struct {
 	cfg      config.Config
 	jf       *jellyfin.Client
 	store    *progress.Store
+	events   *events.Store
 	hub      *room.Hub
 	mux      *http.ServeMux
 	upgrader websocket.Upgrader
+	bgCancel context.CancelFunc
 
 	lessonMu   sync.RWMutex
 	lessonDirs map[string]lessonEntry
@@ -74,12 +78,29 @@ func NewServer(cfg config.Config, store *progress.Store) (*Server, error) {
 			cfg.JellyfinMediaPrefix,
 		)
 	}
+	dataDir := cfg.DataDir
+	if dataDir == "" && store != nil {
+		dataDir = store.Dir()
+	}
+	evStore, err := events.Open(dataDir)
+	if err != nil {
+		return nil, fmt.Errorf("open events store: %w", err)
+	}
+
+	bgCtx, bgCancel := context.WithCancel(context.Background())
+	hub := room.NewHub()
+	if cfg.AgentLeaseSec > 0 {
+		hub.SetDefaultLease(time.Duration(cfg.AgentLeaseSec) * time.Second)
+	}
+
 	s := &Server{
 		cfg:        cfg,
 		jf:         jf,
 		store:      store,
-		hub:        room.NewHub(),
+		events:     evStore,
+		hub:        hub,
 		mux:        http.NewServeMux(),
+		bgCancel:   bgCancel,
 		lessonDirs: make(map[string]lessonEntry),
 		upgrader: websocket.Upgrader{
 			ReadBufferSize:  4096,
@@ -87,6 +108,16 @@ func NewServer(cfg config.Config, store *progress.Store) (*Server, error) {
 			CheckOrigin:     func(r *http.Request) bool { return true },
 		},
 	}
+
+	s.hub.OnPeerEvent = s.handlePeerTelemetry
+	s.hub.OnLeaseExpired = s.handleLeaseExpired
+	s.hub.StartLeaseWatchdog(bgCtx, time.Second)
+
+	clipTTLHours := cfg.ClipTTLHours
+	if clipTTLHours <= 0 {
+		clipTTLHours = 168
+	}
+	s.events.StartClipCleaner(bgCtx, time.Duration(clipTTLHours)*time.Hour, time.Hour)
 
 	// Register built-in demo lesson if directory exists.
 	if cfg.DemoDir != "" {
@@ -107,6 +138,23 @@ func NewServer(cfg config.Config, store *progress.Store) (*Server, error) {
 
 	s.registerRoutes()
 	return s, nil
+}
+
+// Close stops background watchdogs (lease expiry & clip TTL cleaner).
+func (s *Server) Close() {
+	if s.bgCancel != nil {
+		s.bgCancel()
+	}
+}
+
+// Hub exposes the room hub for advanced lifecycle/testing hooks.
+func (s *Server) Hub() *room.Hub {
+	return s.hub
+}
+
+// Events exposes the telemetry store for advanced inspection/testing hooks.
+func (s *Server) Events() *events.Store {
+	return s.events
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -133,6 +181,11 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("/api/rooms/", s.handleRoomSubroutes)
 	s.mux.HandleFunc("/ws/room/", s.handleRoomWS)
 
+	// Fail-closed Agent Control Plane (/api/v1/agent/*)
+	s.mux.HandleFunc("/api/v1/agent/rooms/", s.requireAgentAuth(s.handleAgentRooms))
+	s.mux.HandleFunc("/api/v1/agent/progress/summary", s.requireAgentAuth(s.handleAgentProgressSummary))
+	s.mux.HandleFunc("/api/v1/agent/clips/", s.requireAgentAuth(s.handleAgentClips))
+
 	// Embedded frontends
 	s.mux.HandleFunc("/", s.handleRoot)
 	s.mux.HandleFunc("/tv", s.handleTVPage)
@@ -151,11 +204,12 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		mode = "jellyfin"
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"status":       "ok",
-		"version":      Version,
-		"mode":         mode,
-		"default_room": s.cfg.DefaultRoom,
-		"public_url":   s.cfg.PublicURL,
+		"status":            "ok",
+		"version":           Version,
+		"mode":              mode,
+		"default_room":      s.cfg.DefaultRoom,
+		"public_url":        s.cfg.PublicURL,
+		"agent_api_enabled": strings.TrimSpace(s.cfg.AgentToken) != "",
 	})
 }
 
@@ -443,6 +497,7 @@ func (s *Server) handleProgressComplete(w http.ResponseWriter, r *http.Request) 
 	var req struct {
 		LessonKey      string  `json:"lesson_key"`
 		JellyfinItemID string  `json:"jellyfin_item_id"`
+		RoomCode       string  `json:"room_code"`
 		Title          string  `json:"title"`
 		Stars          int     `json:"stars"`
 		StickerID      string  `json:"sticker_id"`
@@ -460,6 +515,24 @@ func (s *Server) handleProgressComplete(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+
+	roomCode := strings.TrimSpace(req.RoomCode)
+	if roomCode == "" {
+		roomCode = s.cfg.DefaultRoom
+	}
+	if s.events != nil {
+		_, _ = s.events.Append(events.Event{
+			RoomCode:     roomCode,
+			LessonID:     req.LessonKey,
+			SourceDevice: "tv",
+			Type:         "lesson.completed",
+			Payload: map[string]interface{}{
+				"title":      req.Title,
+				"stars":      req.Stars,
+				"sticker_id": req.StickerID,
+			},
+		})
 	}
 
 	jfSynced := false
@@ -525,10 +598,18 @@ func (s *Server) handleRoomSubroutes(w http.ResponseWriter, r *http.Request) {
 			"code":            info.Code,
 			"tv_count":        info.TVCount,
 			"companion_count": info.CompanionCount,
+			"state_version":   info.StateVersion,
+			"control_mode":    info.ControlMode,
+			"ai_lease_until":  info.AILeaseUntil,
+			"injected_card":   info.InjectedCard,
 			"state":           info.State,
 			"companion_url":   pub + "/c/" + info.Code,
 			"qr_svg_url":      "/api/rooms/" + info.Code + "/qr.svg",
 		})
+		return
+	}
+	if len(parts) == 2 && parts[1] == "speech" {
+		s.handleRoomSpeechUpload(w, r, code)
 		return
 	}
 	if len(parts) == 2 && parts[1] == "qr.svg" {
@@ -659,7 +740,11 @@ func (s *Server) LogStartup() {
 	if s.jf != nil {
 		mode = "jellyfin"
 	}
-	log.Printf("KidsTV Companion Engine v%s listening on %s (mode=%s, public_url=%s, default_room=%s)",
-		Version, s.cfg.Addr, mode, s.cfg.PublicURL, s.cfg.DefaultRoom)
+	agentMode := "disabled"
+	if strings.TrimSpace(s.cfg.AgentToken) != "" {
+		agentMode = "enabled"
+	}
+	log.Printf("KidsTV Companion Engine v%s listening on %s (mode=%s, public_url=%s, default_room=%s, agent_api=%s)",
+		Version, s.cfg.Addr, mode, s.cfg.PublicURL, s.cfg.DefaultRoom, agentMode)
 	fmt.Printf("TV Stage:       %s/tv\nCompanion URL:  %s/c/%s\n", s.cfg.PublicURL, s.cfg.PublicURL, s.cfg.DefaultRoom)
 }

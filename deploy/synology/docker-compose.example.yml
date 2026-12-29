@@ -9,6 +9,9 @@ services:
     user: "1026:100"
     network_mode: host
     restart: unless-stopped
+    # Optional: load KIDSTV_AGENT_TOKEN from a chmod 600 .env file (never commit secrets!)
+    # env_file:
+    #   - .env
     environment:
       - TZ=Asia/Shanghai
       - KIDSTV_ADDR=:8097
@@ -22,6 +25,8 @@ services:
       - KIDSTV_DEMO_DIR=/demo-lesson
       - KIDSTV_DATA_DIR=/data
       - KIDSTV_DEFAULT_ROOM=1001
+      - KIDSTV_AGENT_LEASE_SEC=15
+      - KIDSTV_CLIP_TTL_HOURS=168
     volumes:
       - /volume1/kids-english:/media/kids-english:ro
       - /volume1/docker/kidstv/data:/data
