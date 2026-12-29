@@ -1,0 +1,2 @@
+rootProject.name = "KidsTV-AndroidTV"
+include(":app")

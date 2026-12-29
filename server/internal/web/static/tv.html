@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>KidsTV · 大屏互动英语</title>
+  <link rel="stylesheet" href="/static/tv.css">
+</head>
+<body>
+  <div id="app" class="tv-root">
+    <!-- Top Bar -->
+    <header id="top-bar" class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">K</div>
+        <div class="brand-text">
+          <div class="brand-name">KidsTV</div>
+          <div id="mode-subtitle" class="brand-sub">大屏互动英语课堂</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="pill star-pill" id="star-pill">★ <span id="total-stars">0</span></div>
+        <div class="pill peer-pill" id="peer-pill">遥控 / 自动模式</div>
+        <div class="pill room-pill" id="room-pill">房间 ----</div>
+      </div>
+    </header>
+
+    <!-- Phase 1: Course Lobby -->
+    <main id="view-lobby" class="view active">
+      <section class="row-block">
+        <div class="row-label">课程级别</div>
+        <div id="lib-list" class="h-scroll"></div>
+      </section>
+      <section class="row-block">
+        <div class="row-label">单元 / 周次</div>
+        <div id="folder-list" class="h-scroll"></div>
+      </section>
+      <section class="row-block episodes-block">
+        <div class="row-label">本单元课程 <span id="episode-hint" class="row-hint">方向键选择 · 确认键开始</span></div>
+        <div id="episode-grid" class="episode-grid"></div>
+      </section>
+      <div id="lobby-qr-box" class="corner-qr">
+        <img id="lobby-qr-img" alt="QR" src="">
+        <div class="qr-meta">
+          <div class="qr-title">手机扫码点读</div>
+          <div id="lobby-qr-code" class="qr-code">----</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Phase 2: Video Playback (H5 fallback or native VideoView overlay) -->
+    <section id="view-video" class="view video-view">
+      <video id="tv-video" playsinline webkit-playsinline></video>
+      <div id="video-hud" class="video-hud">
+        <div id="video-title" class="video-title">正在播放...</div>
+        <div class="video-hud-right">
+          <span id="video-time" class="video-time">00:00</span>
+          <button id="btn-skip-activity" class="hud-btn focusable" type="button">直接进入互动 ➔</button>
+          <button id="btn-exit-video" class="hud-btn focusable" type="button">返回选课</button>
+        </div>
+      </div>
+      <div id="native-video-banner" class="native-banner hidden">
+        <div class="native-banner-card">
+          <div class="native-spinner"></div>
+          <div id="native-banner-text">正在使用电视硬件解码播放动画...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 3: Interactive Stage -->
+    <section id="view-stage" class="view stage-view">
+      <div class="stage-header">
+        <div id="stage-lesson-title" class="stage-title">Lesson</div>
+        <div id="stage-step-dots" class="step-dots"></div>
+      </div>
+
+      <div id="stage-body" class="stage-body"></div>
+
+      <div id="stage-feedback-toast" class="feedback-toast hidden"></div>
+
+      <div class="corner-qr stage-qr">
+        <img id="stage-qr-img" alt="QR" src="">
+        <div class="qr-meta">
+          <div id="stage-qr-status" class="qr-title">扫码互动</div>
+          <div id="stage-qr-code" class="qr-code">----</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 4: Celebration -->
+    <section id="view-celebration" class="view celebration-view">
+      <canvas id="confetti-canvas"></canvas>
+      <div class="celebration-card">
+        <div class="celebration-stars" id="celebration-stars">★ ★ ★</div>
+        <h1 class="celebration-title">太棒啦！Awesome!</h1>
+        <p id="celebration-sub" class="celebration-sub">本节互动课程已完成，获得 3 颗小星星！</p>
+        <div id="celebration-sticker" class="sticker-badge">Sticker Unlocked</div>
+        <div class="celebration-actions">
+          <button id="btn-next-episode" class="big-btn primary focusable" type="button">下一集 ➔</button>
+          <button id="btn-back-lobby" class="big-btn secondary focusable" type="button">返回课程大厅</button>
+        </div>
+      </div>
+    </section>
+
+    <audio id="stage-audio" preload="auto"></audio>
+  </div>
+  <script src="/static/tv.js"></script>
+</body>
+</html>

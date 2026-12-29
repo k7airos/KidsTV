@@ -1,0 +1,9 @@
+name: KidsTV Companion
+id: store.akang.kidstv.companion
+version: 0.1.0
+
+dev:
+  target: native
+
+build:
+  targets: [macos_arm64, ios_simulator, android_arm64, web]

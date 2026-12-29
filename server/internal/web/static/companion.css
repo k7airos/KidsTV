@@ -1,0 +1,297 @@
+/* KidsTV Phone/iPad Companion Controller — Touch-first, ES2019/legacy Safari safe (no flex gap) */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  background: #FFFBEB;
+  color: #1E293B;
+  font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", Roboto, sans-serif;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.comp-root {
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+
+.comp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #FFFFFF;
+  border-bottom: 2px solid #FDE68A;
+}
+
+.comp-brand {
+  display: flex;
+  align-items: center;
+}
+
+.comp-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  color: #FFFFFF;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 42px;
+  text-align: center;
+  margin-right: 12px;
+}
+
+.comp-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.comp-status {
+  font-size: 13px;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+.comp-status.ok {
+  color: #15803D;
+  font-weight: 700;
+}
+
+.comp-room {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.comp-stage {
+  flex: 1;
+  padding: 18px;
+}
+
+.waiting-card, .panel-card {
+  background: #FFFFFF;
+  border-radius: 26px;
+  border: 2px solid #FDE68A;
+  padding: 26px 22px;
+  text-align: center;
+  box-shadow: 0 10px 26px rgba(180, 83, 9, 0.08);
+}
+
+.waiting-icon {
+  font-size: 58px;
+  margin-bottom: 12px;
+}
+
+.waiting-card h2, .panel-card h2 {
+  font-size: 24px;
+  font-weight: 900;
+  color: #0F172A;
+  margin-bottom: 10px;
+}
+
+.waiting-card p, .panel-sub {
+  font-size: 16px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+/* Remote buttons */
+.btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 14px;
+  margin-top: 20px;
+}
+
+.touch-btn {
+  width: 100%;
+  min-height: 66px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: none;
+  font-size: 19px;
+  font-weight: 800;
+  cursor: pointer;
+  background: #E2E8F0;
+  color: #0F172A;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.14);
+}
+
+.touch-btn:active {
+  transform: translateY(2px);
+}
+
+.touch-btn.primary {
+  background: linear-gradient(135deg, #22C55E, #16A34A);
+  color: #FFFFFF;
+}
+
+.touch-btn.amber {
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  color: #FFFFFF;
+}
+
+.touch-btn.sky {
+  background: linear-gradient(135deg, #0EA5E9, #2563EB);
+  color: #FFFFFF;
+}
+
+.touch-btn.giant {
+  min-height: 86px;
+  font-size: 24px;
+  margin-top: 16px;
+}
+
+/* Flashcard on Companion */
+.comp-card-img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 18px;
+  background: #F8FAFC;
+  margin-bottom: 14px;
+}
+
+.comp-word {
+  font-size: 46px;
+  font-weight: 900;
+  color: #0F172A;
+}
+
+.comp-phonetic {
+  font-size: 19px;
+  color: #64748B;
+  margin-top: 4px;
+}
+
+/* Mic VAD Meter */
+.vad-box {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #F0FDF4;
+  border: 2px solid #86EFAC;
+}
+
+.vad-meter-bg {
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.vad-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #22C55E, #F59E0B);
+  transition: width 0.08s linear;
+}
+
+/* Listen & Pick Options */
+.pick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 14px;
+  margin-top: 18px;
+}
+
+.comp-opt {
+  background: #FFFFFF;
+  border: 4px solid #CBD5E1;
+  border-radius: 22px;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.comp-opt img {
+  width: 100%;
+  height: 135px;
+  object-fit: contain;
+}
+
+.comp-opt-label {
+  font-size: 24px;
+  font-weight: 900;
+  margin-top: 8px;
+  color: #0F172A;
+}
+
+.comp-opt.correct {
+  border-color: #22C55E;
+  background: #DCFCE7;
+}
+
+.comp-opt.wrong {
+  border-color: #EF4444;
+  background: #FEE2E2;
+}
+
+/* Picture Book */
+.book-canvas {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #F8FAFC;
+  border: 2px solid #E2E8F0;
+}
+
+.book-canvas img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.book-hotspot-btn {
+  position: absolute;
+  border: 3px dashed #F59E0B;
+  background: rgba(250, 204, 21, 0.22);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.book-caption {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0F172A;
+  margin-top: 14px;
+}
+
+/* Feedback Banner */
+.comp-feedback {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 14px 28px;
+  border-radius: 999px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #FFFFFF;
+  background: #16A34A;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  z-index: 50;
+}
+
+.comp-feedback.warn {
+  background: #EA580C;
+}
