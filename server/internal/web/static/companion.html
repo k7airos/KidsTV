@@ -2,18 +2,36 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>KidsTV · 点读互动板</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>KidsTV</title>
   <link rel="stylesheet" href="/static/companion.css">
 </head>
 <body>
   <div class="comp-root">
     <header class="comp-header">
       <div class="comp-brand">
-        <span class="comp-badge">K</span>
-        <div>
-          <div class="comp-title">KidsTV 点读板</div>
-          <div id="comp-status" class="comp-status">正在连接电视...</div>
+        <svg class="comp-brand-svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+          <path d="M17 11L12.5 5.5" stroke="#FF8A2B" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="12" cy="5" r="2.5" fill="#FFC800"/>
+          <path d="M31 11L35.5 5.5" stroke="#FF8A2B" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="36" cy="5" r="2.5" fill="#4CC32E"/>
+          <rect x="4" y="11" width="40" height="33" rx="12" fill="#D96814"/>
+          <rect x="4" y="9.5" width="40" height="30.5" rx="12" fill="#FF8A2B"/>
+          <rect x="9.5" y="14.5" width="29" height="20.5" rx="7" fill="#FFFDF8"/>
+          <circle cx="18.5" cy="23.2" r="2.3" fill="#231F20"/>
+          <circle cx="19.3" cy="22.4" r="0.7" fill="#FFFFFF"/>
+          <circle cx="29.5" cy="23.2" r="2.3" fill="#231F20"/>
+          <circle cx="30.3" cy="22.4" r="0.7" fill="#FFFFFF"/>
+          <circle cx="14.5" cy="26.5" r="1.8" fill="#FFB899"/>
+          <circle cx="33.5" cy="26.5" r="1.8" fill="#FFB899"/>
+          <path d="M21 27.4C22.2 29.2 25.8 29.2 27 27.4" fill="none" stroke="#231F20" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="comp-brand-meta">
+          <div class="comp-title">KidsTV</div>
+          <div id="comp-status" class="comp-status">
+            <span class="status-dot"></span>
+            <span id="comp-status-text">正在连接电视...</span>
+          </div>
         </div>
       </div>
       <div id="comp-room-chip" class="comp-room">房间 ----</div>
@@ -23,7 +41,20 @@
 
     <main id="comp-stage" class="comp-stage">
       <div class="waiting-card">
-        <div class="waiting-icon">📺</div>
+        <div class="hero-medallion">
+          <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true">
+            <path d="M23 16L17 9" stroke="#FF8A2B" stroke-width="3.6" stroke-linecap="round"/>
+            <circle cx="16.5" cy="8.5" r="3" fill="#FFC800"/>
+            <path d="M41 16L47 9" stroke="#FF8A2B" stroke-width="3.6" stroke-linecap="round"/>
+            <circle cx="47.5" cy="8.5" r="3" fill="#4CC32E"/>
+            <rect x="8" y="16" width="48" height="40" rx="14" fill="#D96814"/>
+            <rect x="8" y="14" width="48" height="37" rx="14" fill="#FF8A2B"/>
+            <rect x="14.5" y="20" width="35" height="25" rx="8" fill="#FFFDF8"/>
+            <circle cx="25.5" cy="30.5" r="2.8" fill="#231F20"/>
+            <circle cx="38.5" cy="30.5" r="2.8" fill="#231F20"/>
+            <path d="M28 36c1.8 2.2 6.2 2.2 8 0" fill="none" stroke="#231F20" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </div>
         <h2>等待电视进入课程</h2>
         <p>在电视上打开任意一节互动课，手机会自动同步词卡、听音选卡和绘本。</p>
       </div>

@@ -3,23 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>KidsTV · 护眼互动英语</title>
+  <title>KidsTV</title>
   <link rel="stylesheet" href="/static/tv.css">
 </head>
 <body>
   <div id="app" class="tv-root">
-    <!-- Top Bar -->
+    <!-- Clean Sunlit Top Bar -->
     <header id="top-bar" class="top-bar">
-      <div class="brand">
-        <div class="brand-logo">K</div>
-        <div class="brand-text">
+      <div class="top-bar-inner">
+        <div class="brand">
+          <svg class="brand-mark-svg" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+            <path d="M17 11L12.5 5.5" stroke="#FF8A2B" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="12" cy="5" r="2.5" fill="#FFC800"/>
+            <path d="M31 11L35.5 5.5" stroke="#FF8A2B" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="36" cy="5" r="2.5" fill="#4CC32E"/>
+            <rect x="4" y="11" width="40" height="33" rx="12" fill="#D96814"/>
+            <rect x="4" y="9.5" width="40" height="30.5" rx="12" fill="#FF8A2B"/>
+            <rect x="9.5" y="14.5" width="29" height="20.5" rx="7" fill="#FFFDF8"/>
+            <circle cx="18.5" cy="23.2" r="2.3" fill="#231F20"/>
+            <circle cx="19.3" cy="22.4" r="0.7" fill="#FFFFFF"/>
+            <circle cx="29.5" cy="23.2" r="2.3" fill="#231F20"/>
+            <circle cx="30.3" cy="22.4" r="0.7" fill="#FFFFFF"/>
+            <circle cx="14.5" cy="26.5" r="1.8" fill="#FFB899"/>
+            <circle cx="33.5" cy="26.5" r="1.8" fill="#FFB899"/>
+            <path d="M21 27.4C22.2 29.2 25.8 29.2 27 27.4" fill="none" stroke="#231F20" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
           <div class="brand-name">KidsTV</div>
-          <div id="mode-subtitle" class="brand-sub">护眼互动英语课堂</div>
         </div>
-      </div>
-      <div class="top-right">
-        <div class="pill star-pill" id="star-pill">★ <span id="total-stars">0</span></div>
-        <button type="button" class="pill room-status-pill" id="room-status-pill" title="点击展开或收起配对二维码">房间 ---- · 遥控模式</button>
+
+        <!-- Segmented Level Switcher (Lobby only, auto-hidden during lessons) -->
+        <nav id="top-levels-wrap" class="top-levels-wrap" aria-label="课程级别">
+          <div id="lib-list" class="level-tray"></div>
+        </nav>
+
+        <div class="top-right">
+          <div class="pill star-pill" id="star-pill" aria-label="已获得星星">
+            <svg class="pill-star-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M12 2.4l2.75 5.57 6.15.9-4.45 4.34 1.05 6.12L12 16.44l-5.5 2.89 1.05-6.12L3.1 8.87l6.15-.9L12 2.4z" fill="#FFC800" stroke="#DF9F00" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span id="total-stars" class="star-count">0</span>
+          </div>
+          <button type="button" class="pill room-status-pill" id="room-status-pill" title="展开或收起配对二维码">
+            <span id="room-status-icon" class="pill-icon"></span>
+            <span id="room-status-text">房间 ----</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -27,25 +55,49 @@
     <div id="tv-main" class="tv-main">
       <!-- Phase 1: Course Lobby -->
       <main id="view-lobby" class="view active">
-        <section class="row-block">
-          <div class="row-label">课程级别</div>
-          <div id="lib-list" class="h-scroll"></div>
-        </section>
-        <section class="row-block">
-          <div class="row-label">学习周次</div>
-          <div id="folder-list" class="h-scroll"></div>
-        </section>
-        <section class="row-block episodes-block">
-          <div class="row-label">本单元课程 <span id="episode-hint" class="row-hint">方向键选课 · 按确认键开始</span></div>
+        <div class="lobby-shell">
+          <div class="week-strip-row">
+            <div class="week-strip-wrap">
+              <div id="folder-list" class="week-strip"></div>
+              <div class="week-strip-fade" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="unit-header-row">
+            <div class="unit-header-left">
+              <h1 id="unit-title" class="unit-title">课程单元</h1>
+              <span id="unit-count-pill" class="unit-count-pill"></span>
+            </div>
+            <div id="episode-hint" class="unit-hint">方向键选课 · 确认键开始</div>
+          </div>
+
           <div id="episode-grid" class="episode-grid"></div>
-        </section>
+        </div>
       </main>
 
       <!-- Phase 3: Interactive Stage -->
       <section id="view-stage" class="view stage-view">
         <div class="stage-header">
-          <div id="stage-lesson-title" class="stage-title">互动课堂</div>
-          <div id="stage-step-dots" class="step-dots"></div>
+          <div class="stage-header-left">
+            <button id="btn-stage-back" class="stage-back-btn" type="button" aria-label="返回选课">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+              <span>选课</span>
+            </button>
+            <div id="stage-lesson-title" class="stage-title">互动课堂</div>
+          </div>
+          <div class="stage-progress-wrap">
+            <div class="progress-track">
+              <div id="stage-progress-fill" class="progress-fill"></div>
+            </div>
+            <div class="progress-goal-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M12 2.4l2.75 5.57 6.15.9-4.45 4.34 1.05 6.12L12 16.44l-5.5 2.89 1.05-6.12L3.1 8.87l6.15-.9L12 2.4z" fill="#FFC800" stroke="#DF9F00" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <span id="stage-progress-text" class="progress-text">1 / 1</span>
+            </div>
+          </div>
         </div>
 
         <div id="stage-body" class="stage-body"></div>
@@ -53,56 +105,78 @@
         <div id="stage-feedback-toast" class="feedback-toast hidden"></div>
       </section>
 
-      <!-- Phase 4: Calm Warm Celebration -->
+      <!-- Phase 4: Joyful Warm Celebration -->
       <section id="view-celebration" class="view celebration-view">
         <div class="celebration-card">
-          <div class="celebration-stars" id="celebration-stars">
-            <span class="cel-star">★</span><span class="cel-star">★</span><span class="cel-star">★</span>
-          </div>
+          <div class="celebration-stars" id="celebration-stars"></div>
           <h1 class="celebration-title">太棒啦！</h1>
-          <p id="celebration-sub" class="celebration-sub">本节互动课程已完成，获得 3 颗小星星</p>
-          <div id="celebration-sticker" class="sticker-badge">🏅 新贴纸已收藏</div>
+          <p id="celebration-sub" class="celebration-sub">完成了本节互动课程，获得 3 颗小星星</p>
+          <div id="celebration-sticker" class="sticker-badge">
+            <span class="sticker-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#C87E00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="9.5" r="5.5" fill="#FFC800" stroke="#DF9F00"/>
+                <path d="M8.5 14.2L7 21l5-2.5L17 21l-1.5-6.8" fill="#FF8A2B" stroke="#D96814"/>
+              </svg>
+            </span>
+            <span id="celebration-sticker-text">本课小星星贴纸已收藏</span>
+          </div>
           <div class="celebration-actions">
-            <button id="btn-next-episode" class="big-btn primary focusable" type="button">下一集 ➔</button>
-            <button id="btn-back-lobby" class="big-btn secondary focusable" type="button">返回选课</button>
+            <button id="btn-next-episode" class="block-btn green large focusable" type="button">
+              <span>下一集</span>
+              <svg class="btn-svg btn-svg-right" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+            <button id="btn-back-lobby" class="block-btn neutral large focusable" type="button">
+              <span>返回选课</span>
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- Gentle AI / Tutor Speak Hint Bar (non-blocking) -->
+      <!-- Gentle Tutor Speak Hint Bar (non-blocking) -->
       <div id="agent-hint-bar" class="agent-hint-bar hidden"></div>
 
-      <!-- Temporary AI-Injected Child-Friendly Card Overlay (stays inside tv-main, zero QR overlap) -->
+      <!-- Storybook Challenge Card Overlay (stays inside tv-main, zero QR overlap) -->
       <div id="injected-overlay" class="injected-overlay hidden">
         <div id="injected-card-box" class="injected-card"></div>
       </div>
     </div>
 
-    <!-- Dedicated Non-Overlapping Bottom Companion Bar (auto-collapses once phone connects) -->
+    <!-- Dedicated Non-Overlapping Bottom Companion Card Band (auto-collapses once phone connects) -->
     <footer id="qr-dock" class="qr-dock">
-      <div class="qr-dock-left">
-        <span class="qr-dock-dot"></span>
-        <div id="qr-dock-hint" class="qr-dock-hint">手机扫右侧二维码即可联动点读 · 也可直接用电视遥控器学习</div>
-      </div>
-      <div class="qr-dock-right">
-        <div class="qr-dock-meta">
-          <div id="qr-dock-label" class="qr-dock-label">手机扫码点读</div>
-          <div id="qr-dock-code" class="qr-dock-code">----</div>
+      <div class="qr-dock-inner">
+        <div class="qr-dock-spacer">
+          <div id="qr-dock-hint" class="qr-dock-hint">遥控器直接选课学习，也可以用手机扫码联动点读</div>
         </div>
-        <div class="qr-img-frame">
-          <img id="dock-qr-img" alt="配对二维码" src="">
+        <div class="qr-card">
+          <div class="qr-card-meta">
+            <div id="qr-dock-label" class="qr-card-label">手机扫码联动点读</div>
+            <div class="qr-card-room-row">
+              <span class="qr-room-tag">房间号</span>
+              <span id="qr-dock-code" class="qr-dock-code">----</span>
+            </div>
+          </div>
+          <div class="qr-img-frame">
+            <img id="dock-qr-img" alt="配对二维码" src="">
+          </div>
         </div>
       </div>
     </footer>
 
-    <!-- Phase 2: Fullscreen Video Playback -->
+    <!-- Phase 2: Fullscreen Video Playback (pure neutral cinema black) -->
     <section id="view-video" class="view video-view">
       <video id="tv-video" playsinline webkit-playsinline></video>
       <div id="video-hud" class="video-hud">
         <div id="video-title" class="video-title">正在播放...</div>
         <div class="video-hud-right">
           <span id="video-time" class="video-time">00:00</span>
-          <button id="btn-skip-activity" class="hud-btn focusable" type="button">进入互动 ➔</button>
+          <button id="btn-skip-activity" class="hud-btn focusable" type="button">
+            <span>进入互动</span>
+            <svg class="btn-svg btn-svg-right" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
+            </svg>
+          </button>
           <button id="btn-exit-video" class="hud-btn secondary focusable" type="button">返回选课</button>
         </div>
       </div>

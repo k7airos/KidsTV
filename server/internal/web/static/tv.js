@@ -2,6 +2,8 @@
 (function () {
   "use strict";
 
+  var EPISODE_COLS = 3;
+
   var state = {
     phase: "browsing", // browsing | playing_video | activity | celebration
     roomCode: "1001",
@@ -36,6 +38,166 @@
     totalStars: 0,
     cutTriggered: false
   };
+
+  /* ---- Unified Rounded Inline SVG Icon System (Zero System Emoji) ---- */
+  function svgIcon(name, size, extraClass) {
+    var s = size || 22;
+    var cls = extraClass ? ' class="' + extraClass + '"' : "";
+    var head = '<svg' + cls + ' viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    if (name === "speaker") {
+      return head + '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>';
+    }
+    if (name === "snail") {
+      return '<svg' + cls + ' viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="12.5" r="5.8" fill="#FF8A2B" stroke="#D96814" stroke-width="1.8"/><path d="M10.5 12.5c0-1.5 1.3-2.5 2.5-2.5 1.6 0 2.5 1.4 2.5 2.8 0 1.9-1.6 3.3-3.6 3.3" stroke="#FFFDF8" stroke-width="1.8"/><path d="M4.5 18.2h13.6c1.9 0 3.2-1.2 3.2-2.9v-1.6c0-1.2-.8-2-1.9-2s-1.9.8-1.9 2v1.6H15" fill="#F2EAE0" stroke="#5C534B" stroke-width="1.8"/><path d="M19.8 11.7L21.3 8.8" stroke="#5C534B" stroke-width="1.8"/><path d="M17.8 11.7L17.2 8.8" stroke="#5C534B" stroke-width="1.8"/><circle cx="21.5" cy="8.4" r="1.1" fill="#5C534B"/><circle cx="17.1" cy="8.4" r="1.1" fill="#5C534B"/></svg>';
+    }
+    if (name === "mic") {
+      return head + '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>';
+    }
+    if (name === "check") {
+      return head + '<path d="M4.5 12.5l5 5 10-10.5" stroke-width="3"/></svg>';
+    }
+    if (name === "arrowLeft") {
+      return head + '<path d="M15 18l-6-6 6-6" stroke-width="2.8"/></svg>';
+    }
+    if (name === "arrowRight") {
+      return head + '<path d="M9 6l6 6-6 6" stroke-width="2.8"/></svg>';
+    }
+    if (name === "phone") {
+      return head + '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 18h3"/><circle cx="17.5" cy="5.5" r="2.8" fill="#4CC32E" stroke="#EEF9EA" stroke-width="1.5"/></svg>';
+    }
+    if (name === "qr") {
+      return head + '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M14.5 14.5h2v2h-2z"/><path d="M18.5 14.5h2v6h-6v-2"/></svg>';
+    }
+    if (name === "spark") {
+      return '<svg' + cls + ' viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path d="M12 2.2l2.3 6.2 6.2 2.3-6.2 2.3-2.3 6.2-2.3-6.2-6.2-2.3 6.2-2.3L12 2.2z" fill="#FFC800" stroke="#DF9F00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    }
+    if (name === "star") {
+      return '<svg' + cls + ' viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path d="M12 2.4l2.75 5.57 6.15.9-4.45 4.34 1.05 6.12L12 16.44l-5.5 2.89 1.05-6.12L3.1 8.87l6.15-.9L12 2.4z" fill="#FFC800" stroke="#DF9F00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    }
+    if (name === "starEmpty") {
+      return '<svg' + cls + ' viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path d="M12 2.4l2.75 5.57 6.15.9-4.45 4.34 1.05 6.12L12 16.44l-5.5 2.89 1.05-6.12L3.1 8.87l6.15-.9L12 2.4z" fill="#ECE4D6" stroke="#DFD5C5" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    }
+    if (name === "starBig") {
+      return '<svg' + cls + ' viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true"><path d="M32 6l7.6 15.4 17 2.5-12.3 12 2.9 16.9L32 44.8l-15.2 8 2.9-16.9-12.3-12 17-2.5L32 6z" fill="#FFC800" stroke="#DF9F00" stroke-width="3.2" stroke-linejoin="round"/><path d="M32 13.5l4.6 9.3 10.2 1.5-7.4 7.2 1.7 10.1L32 36.8" fill="none" stroke="#FFE680" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    if (name === "starWhite") {
+      return '<svg' + cls + ' viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path d="M12 2.4l2.75 5.57 6.15.9-4.45 4.34 1.05 6.12L12 16.44l-5.5 2.89 1.05-6.12L3.1 8.87l6.15-.9L12 2.4z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+    }
+    return "";
+  }
+
+  /* ---- Bespoke Storybook Illustrations for Injected Challenge Options ---- */
+  function storybookOptionSVG(opt) {
+    var key = String((opt && (opt.id || opt.label)) || "").toLowerCase().trim();
+    var em = String((opt && opt.emoji) || "").trim();
+    var kind = "";
+    if (key.indexOf("moon") >= 0 || em === "\uD83C\uDF19" || em === "\uD83C\uDF1B" || em === "\uD83C\uDF1C" || em === "\uD83C\uDF15") kind = "moon";
+    else if (key.indexOf("sun") >= 0 || em === "\u2600\uFE0F" || em === "\u2600" || em === "\uD83C\uDF1E") kind = "sun";
+    else if (key.indexOf("star") >= 0 || em === "\u2B50" || em === "\uD83C\uDF1F" || em === "\u2728") kind = "star";
+    else if (key.indexOf("cloud") >= 0 || em === "\u2601\uFE0F" || em === "\u2601") kind = "cloud";
+    else if (key.indexOf("apple") >= 0 || em === "\uD83C\uDF4E") kind = "apple";
+    else if (key.indexOf("heart") >= 0 || em === "\u2764\uFE0F" || em === "\u2764") kind = "heart";
+    else if (key.indexOf("flower") >= 0 || em === "\uD83C\uDF38" || em === "\uD83C\uDF3B") kind = "flower";
+    else if (key.indexOf("eye") >= 0 || em === "\uD83D\uDC40" || em === "\uD83D\uDC41\uFE0F") kind = "eye";
+    else if (key.indexOf("mouth") >= 0 || em === "\uD83D\uDC44") kind = "mouth";
+    else if (key.indexOf("red") >= 0) kind = "color_red";
+    else if (key.indexOf("blue") >= 0) kind = "color_blue";
+    else if (key.indexOf("yellow") >= 0) kind = "color_yellow";
+    else if (key.indexOf("green") >= 0) kind = "color_green";
+
+    if (kind === "moon") {
+      return {
+        bg: "#EEF1FE",
+        border: "#D8DFFA",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M40.5 14.5A18.5 18.5 0 1 0 49.5 44a14.5 14.5 0 0 1-9-29.5z" fill="#FFC800" stroke="#DF9F00" stroke-width="2.6" stroke-linejoin="round"/><circle cx="46" cy="22" r="2.4" fill="#FFC800"/><circle cx="51" cy="30" r="1.7" fill="#A7B5F8"/></svg>'
+      };
+    }
+    if (kind === "sun") {
+      return {
+        bg: "#FFF5D6",
+        border: "#F9DE96",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><g stroke="#FF8A2B" stroke-width="4" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="56"/><line x1="8" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="56" y2="32"/><line x1="15" y1="15" x2="19.5" y2="19.5"/><line x1="44.5" y1="44.5" x2="49" y2="49"/><line x1="49" y1="15" x2="44.5" y2="19.5"/><line x1="19.5" y1="44.5" x2="15" y2="49"/></g><circle cx="32" cy="32" r="13.5" fill="#FFC800" stroke="#E59E00" stroke-width="2.6"/></svg>'
+      };
+    }
+    if (kind === "star") {
+      return {
+        bg: "#FFF9DB",
+        border: "#F5DC7A",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M32 9l6.8 13.8 15.2 2.2-11 10.7 2.6 15.1L32 43.7l-13.6 7.1 2.6-15.1-11-10.7 15.2-2.2L32 9z" fill="#FFC800" stroke="#DF9F00" stroke-width="2.8" stroke-linejoin="round"/><circle cx="27.5" cy="31" r="1.9" fill="#6E4A00"/><circle cx="36.5" cy="31" r="1.9" fill="#6E4A00"/><path d="M29 35.5c1.3 1.5 4.7 1.5 6 0" fill="none" stroke="#6E4A00" stroke-width="2" stroke-linecap="round"/></svg>'
+      };
+    }
+    if (kind === "cloud") {
+      return {
+        bg: "#EAF6FE",
+        border: "#C3E4FA",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M19 46h27a11 11 0 0 0 1.4-21.9A14 14 0 0 0 20.6 22 10 10 0 0 0 19 46z" fill="#FFFFFF" stroke="#28A7F2" stroke-width="3" stroke-linejoin="round"/></svg>'
+      };
+    }
+    if (kind === "apple") {
+      return {
+        bg: "#FFF0EC",
+        border: "#F8C9BE",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M32 20c-8-4-17 2-17 13 0 12 8 20 15 20 2 0 3-.8 2-.8s0 .8 2 .8c7 0 15-8 15-20 0-11-9-17-17-13z" fill="#FF6B57" stroke="#D94A36" stroke-width="2.6"/><path d="M32 19c1-5 5-8 9-9" fill="none" stroke="#6E4A2E" stroke-width="3" stroke-linecap="round"/><path d="M34 14c3-4 9-4 11 0-4 3-8 3-11 0z" fill="#4CC32E"/></svg>'
+      };
+    }
+    if (kind === "heart") {
+      return {
+        bg: "#FFF0F2",
+        border: "#F9C5CE",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M32 52S12 39.5 12 24.5A10.5 10.5 0 0 1 32 19a10.5 10.5 0 0 1 20 5.5C52 39.5 32 52 32 52z" fill="#FF6B7A" stroke="#DF4858" stroke-width="2.6" stroke-linejoin="round"/></svg>'
+      };
+    }
+    if (kind === "flower") {
+      return {
+        bg: "#FFF2F6",
+        border: "#F9C9D8",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><circle cx="32" cy="18" r="9" fill="#FF8FB1"/><circle cx="46" cy="28" r="9" fill="#FF8FB1"/><circle cx="40" cy="44" r="9" fill="#FF8FB1"/><circle cx="24" cy="44" r="9" fill="#FF8FB1"/><circle cx="18" cy="28" r="9" fill="#FF8FB1"/><circle cx="32" cy="32" r="9" fill="#FFC800" stroke="#DF9F00" stroke-width="2.4"/></svg>'
+      };
+    }
+    if (kind === "eye") {
+      return {
+        bg: "#EAF6FE",
+        border: "#C3E4FA",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M8 32s9-14 24-14 24 14 24 14-9 14-24 14S8 32 8 32z" fill="#FFFFFF" stroke="#231F20" stroke-width="3"/><circle cx="32" cy="32" r="9" fill="#28A7F2"/><circle cx="32" cy="32" r="4.2" fill="#231F20"/><circle cx="35" cy="29" r="2" fill="#FFFFFF"/></svg>'
+      };
+    }
+    if (kind === "mouth") {
+      return {
+        bg: "#FFF0EC",
+        border: "#F8C9BE",
+        svg: '<svg viewBox="0 0 64 64" width="68" height="68" aria-hidden="true"><path d="M12 28c6-5 14-4 20 0 6-4 14-5 20 0-3 12-11 19-20 19S15 40 12 28z" fill="#FF6B57" stroke="#D94A36" stroke-width="2.8" stroke-linejoin="round"/><path d="M18 30h28" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></svg>'
+      };
+    }
+    if (kind.indexOf("color_") === 0) {
+      var cmap = {
+        color_red: ["#FF6B57", "#FFF0EC", "#F8C9BE"],
+        color_blue: ["#28A7F2", "#EAF6FE", "#C3E4FA"],
+        color_yellow: ["#FFC800", "#FFF9DB", "#F5DC7A"],
+        color_green: ["#4CC32E", "#EEF9EA", "#B8E6AA"]
+      };
+      var pair = cmap[kind];
+      return {
+        bg: pair[1],
+        border: pair[2],
+        svg: '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="' + pair[0] + '"/></svg>'
+      };
+    }
+    return null;
+  }
+
+  /* Strip any AI/technical wording or raw emoji from child-facing card badge */
+  function friendlyChallengeBadge(card) {
+    var raw = String((card && card.title) || "").replace(/[\u2728\uD83C-\uDBFF\uDC00-\uDFFF\u2600-\u27BF]/g, "").trim();
+    var hasOpts = card && card.options && card.options.length > 0;
+    if (!raw || /ai|agent|card_|bot|llm|mcp/i.test(raw)) {
+      return hasOpts ? "来找一找" : "小挑战";
+    }
+    return raw;
+  }
+
+  function cleanChildText(text) {
+    return String(text || "").replace(/[\u2728\uD83C-\uDBFF\uDC00-\uDFFF\u2600-\u27BF]/g, "").trim();
+  }
 
   function el(id) {
     return document.getElementById(id);
@@ -112,7 +274,8 @@
 
   function showToast(text, good) {
     var toast = el("stage-feedback-toast");
-    toast.textContent = text;
+    var clean = cleanChildText(text);
+    toast.innerHTML = (good ? svgIcon("starWhite", 22) : svgIcon("spark", 22)) + "<span>" + escapeHTML(clean) + "</span>";
     toast.className = "feedback-toast " + (good ? "good" : "try-again");
     if (state.toastTimer) clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(function () {
@@ -124,9 +287,16 @@
     var bar = el("agent-hint-bar");
     if (!bar || !text) return;
     var cls = "agent-hint-bar";
-    if (tone === "praise") cls += " praise";
-    else if (tone === "guide") cls += " guide";
-    bar.textContent = text;
+    var ico = svgIcon("spark", 22);
+    if (tone === "praise") {
+      cls += " praise";
+      ico = svgIcon("starWhite", 22);
+    } else if (tone === "guide") {
+      cls += " guide";
+      ico = svgIcon("starWhite", 20);
+    }
+    var clean = cleanChildText(text) || String(text);
+    bar.innerHTML = ico + "<span>" + escapeHTML(clean) + "</span>";
     bar.className = cls;
     if (audioUrl && audioUrl.indexOf("/") === 0) {
       playStageAudio(audioUrl);
@@ -155,12 +325,12 @@
 
     var badge = document.createElement("div");
     badge.className = "injected-badge";
-    badge.textContent = card.title ? ("✨ " + card.title) : "✨ 互动小卡片";
+    badge.innerHTML = svgIcon("spark", 20) + "<span>" + escapeHTML(friendlyChallengeBadge(card)) + "</span>";
     box.appendChild(badge);
 
     var prompt = document.createElement("div");
     prompt.className = "injected-prompt";
-    prompt.textContent = card.prompt || "";
+    prompt.textContent = cleanChildText(card.prompt || "");
     box.appendChild(prompt);
 
     if (card.word || card.zh) {
@@ -196,15 +366,29 @@
             img.src = opt.image;
             img.alt = opt.label;
             btn.appendChild(img);
-          } else if (opt.emoji) {
-            var em = document.createElement("div");
-            em.className = "injected-opt-emoji";
-            em.textContent = opt.emoji;
-            btn.appendChild(em);
+          } else {
+            var art = storybookOptionSVG(opt);
+            var med = document.createElement("div");
+            med.className = "injected-medallion";
+            if (art) {
+              med.style.background = art.bg;
+              med.style.borderColor = art.border;
+              med.innerHTML = art.svg;
+            } else {
+              var glyph = document.createElement("span");
+              glyph.className = "injected-medallion-glyph";
+              glyph.textContent = (opt.label || "?").charAt(0).toUpperCase();
+              glyph.style.color = "#D96814";
+              glyph.style.fontWeight = "900";
+              med.style.background = "#FFF3E6";
+              med.style.borderColor = "#FFD8B5";
+              med.appendChild(glyph);
+            }
+            btn.appendChild(med);
           }
           var lbl = document.createElement("div");
           lbl.className = "injected-opt-label";
-          lbl.textContent = opt.label;
+          lbl.textContent = cleanChildText(opt.label) || opt.label;
           btn.appendChild(lbl);
           btn.onclick = function () {
             handleInjectedAnswer(opt.id, "tv", Date.now() - state.injectedShownAt);
@@ -220,8 +404,8 @@
     if (opts.length === 0) {
       var btnDone = document.createElement("button");
       btnDone.type = "button";
-      btnDone.className = "stage-btn primary injected-focus-item";
-      btnDone.textContent = "我完成啦 ✓";
+      btnDone.className = "block-btn green injected-focus-item";
+      btnDone.innerHTML = svgIcon("check", 22, "btn-svg") + "<span>我完成啦</span>";
       btnDone.onclick = function () {
         handleInjectedAnswer("done", "tv", Date.now() - state.injectedShownAt);
       };
@@ -230,7 +414,7 @@
     if (card.allow_dismiss !== false) {
       var btnClose = document.createElement("button");
       btnClose.type = "button";
-      btnClose.className = "stage-btn injected-focus-item";
+      btnClose.className = "block-btn neutral injected-focus-item";
       btnClose.textContent = "继续上课";
       btnClose.onclick = function () {
         dismissInjectedCard();
@@ -292,7 +476,7 @@
     if (isCorrect) {
       if (matched) matched.className += " correct";
       playChime("correct");
-      showAgentHint("🌟 太棒啦！回答正确", "praise", 2000, "");
+      showAgentHint("太棒啦！回答正确", "praise", 2000, "");
       sendWS("stage.feedback", {
         kind: "correct",
         activity_id: card.card_id || "",
@@ -314,7 +498,7 @@
         }, 700);
       }
       playChime("wrong");
-      showAgentHint("再试一次哦 ~", "guide", 2200, "");
+      showAgentHint("再试一次哦", "guide", 2200, "");
       sendWS("stage.feedback", {
         kind: "wrong",
         activity_id: card.card_id || "",
@@ -371,10 +555,14 @@
       }
     }
     var topBar = el("top-bar");
+    var levelsWrap = el("top-levels-wrap");
     if (viewId === "view-video") {
       topBar.className = "top-bar hidden";
     } else {
       topBar.className = "top-bar";
+      if (levelsWrap) {
+        levelsWrap.className = viewId === "view-lobby" ? "top-levels-wrap" : "top-levels-wrap hidden";
+      }
     }
     syncQRDockVisibility();
   }
@@ -414,25 +602,29 @@
     var prevCount = state.companionCount;
     state.companionCount = count || 0;
     if (prevCount === 0 && state.companionCount > 0) {
-      // Automatically collapse QR dock when a phone connects so child gets full uncluttered stage
       state.qrManualOverride = null;
     } else if (prevCount > 0 && state.companionCount === 0) {
       state.qrManualOverride = null;
     }
 
     var pill = el("room-status-pill");
+    var iconBox = el("room-status-icon");
+    var textBox = el("room-status-text");
     var dockLabel = el("qr-dock-label");
     var dockHint = el("qr-dock-hint");
+
     if (state.companionCount > 0) {
-      pill.textContent = "📱 房间 " + state.roomCode + " · 已联动";
+      iconBox.innerHTML = svgIcon("phone", 19);
+      textBox.textContent = "已联动 · " + state.roomCode;
       pill.className = "pill room-status-pill connected";
       dockLabel.textContent = "手机已联动 (" + state.companionCount + ")";
       dockHint.textContent = "手机已连上点读板 · 再次点击右上角可收起二维码";
     } else {
-      pill.textContent = "房间 " + state.roomCode + " · 遥控模式";
+      iconBox.innerHTML = svgIcon("qr", 18);
+      textBox.textContent = "房间 " + state.roomCode;
       pill.className = "pill room-status-pill";
-      dockLabel.textContent = "手机扫码点读";
-      dockHint.textContent = "手机扫右侧二维码即可联动点读 · 也可直接用电视遥控器学习";
+      dockLabel.textContent = "手机扫码联动点读";
+      dockHint.textContent = "遥控器直接选课学习，也可以用手机扫码联动点读";
     }
     syncQRDockVisibility();
   }
@@ -589,7 +781,6 @@
             return;
           }
         }
-        // Fallback: load manifest directly by lesson_key
         httpJSON("/api/lessons/" + encodeURIComponent(targetKey) + "/manifest", null, function (err, data) {
           if (err || !data || !data.manifest) return;
           var syntheticEp = {
@@ -699,11 +890,10 @@
   function loadCatalog() {
     httpJSON("/api/catalog", null, function (err, data) {
       if (err || !data) {
-        el("mode-subtitle").textContent = "等待连接课程服务";
+        el("unit-title").textContent = "等待连接课程服务";
         return;
       }
       state.libraries = data.libraries || [];
-      el("mode-subtitle").textContent = data.mode === "jellyfin" ? "护眼互动英语课堂" : "互动英语演示课堂";
       state.selectedLibIdx = 0;
       renderLibraries();
       if (state.libraries.length > 0) {
@@ -730,9 +920,29 @@
       state.episodes = (!err && data && data.episodes) ? data.episodes : [];
       state.selectedEpisodeIdx = 0;
       state.lobbyZone = "episodes";
+      updateUnitHeader();
       renderEpisodes();
       updateLobbyFocus();
     });
+  }
+
+  function updateUnitHeader() {
+    var lib = state.libraries[state.selectedLibIdx];
+    var folder = state.folders[state.selectedFolderIdx];
+    var titleEl = el("unit-title");
+    var countEl = el("unit-count-pill");
+    if (titleEl) {
+      if (folder && folder.name) {
+        titleEl.textContent = (lib ? lib.name + " · " : "") + folder.name;
+      } else if (lib && lib.name) {
+        titleEl.textContent = lib.name;
+      } else {
+        titleEl.textContent = "精选课程";
+      }
+    }
+    if (countEl) {
+      countEl.textContent = state.episodes.length + " 节课程";
+    }
   }
 
   function renderLibraries() {
@@ -742,7 +952,7 @@
       (function (idx, lib) {
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "tab-chip" + (idx === state.selectedLibIdx ? " selected" : "");
+        btn.className = "level-tab" + (idx === state.selectedLibIdx ? " selected" : "");
         btn.textContent = lib.name;
         btn.setAttribute("data-idx", String(idx));
         btn.onclick = function () {
@@ -763,7 +973,7 @@
       (function (idx, folder) {
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "tab-chip" + (idx === state.selectedFolderIdx ? " selected" : "");
+        btn.className = "week-chip" + (idx === state.selectedFolderIdx ? " selected" : "");
         btn.textContent = folder.name;
         btn.setAttribute("data-idx", String(idx));
         btn.onclick = function () {
@@ -800,20 +1010,23 @@
           thumb.appendChild(fb);
         }
 
-        if (ep.stars > 0) {
-          var st = document.createElement("div");
-          st.className = "ep-stars";
-          var sTxt = "";
-          for (var s = 0; s < ep.stars; s++) sTxt += "★";
-          st.textContent = sTxt;
-          thumb.appendChild(st);
-        }
-
         var info = document.createElement("div");
         info.className = "ep-info";
         var title = document.createElement("div");
         title.className = "ep-title";
         title.textContent = ep.title || ep.name;
+
+        var footer = document.createElement("div");
+        footer.className = "ep-footer";
+
+        var starsRow = document.createElement("div");
+        starsRow.className = "ep-stars-row";
+        var earned = Math.max(0, Math.min(3, ep.stars || 0));
+        var starsHTML = "";
+        for (var s = 0; s < 3; s++) {
+          starsHTML += svgIcon(s < earned ? "star" : "starEmpty", 20, "ep-star-svg");
+        }
+        starsRow.innerHTML = starsHTML;
 
         var meta = document.createElement("div");
         meta.className = "ep-meta";
@@ -822,16 +1035,19 @@
         var metaText = document.createElement("span");
         if (ep.has_lesson) {
           var animMins = Math.max(1, Math.round((ep.video_cut_sec || ep.duration_sec || 60) / 60));
-          metaText.textContent = "互动课 · 动画约 " + animMins + " 分钟";
+          metaText.textContent = "互动课 · " + animMins + " 分钟";
         } else {
           var mins = Math.max(1, Math.round((ep.duration_sec || 60) / 60));
-          metaText.textContent = "视频 · 约 " + mins + " 分钟";
+          metaText.textContent = "动画 · " + mins + " 分钟";
         }
         meta.appendChild(dot);
         meta.appendChild(metaText);
 
+        footer.appendChild(starsRow);
+        footer.appendChild(meta);
+
         info.appendChild(title);
-        info.appendChild(meta);
+        info.appendChild(footer);
 
         card.appendChild(thumb);
         card.appendChild(info);
@@ -845,7 +1061,7 @@
   }
 
   function updateLobbyFocus() {
-    var all = document.querySelectorAll("#view-lobby .focused");
+    var all = document.querySelectorAll("#top-bar .focused, #view-lobby .focused");
     for (var i = 0; i < all.length; i++) {
       all[i].className = all[i].className.replace(/\bfocused\b/g, "").replace(/\s+/g, " ").trim();
     }
@@ -1020,15 +1236,15 @@
     renderCurrentActivity();
   }
 
-  function renderStepDots() {
-    var dots = el("stage-step-dots");
-    dots.innerHTML = "";
+  function renderStageProgress() {
     var acts = state.currentManifest ? state.currentManifest.activities : [];
-    for (var i = 0; i < acts.length; i++) {
-      var d = document.createElement("div");
-      d.className = "step-dot" + (i < state.activityIdx ? " done" : i === state.activityIdx ? " active" : "");
-      dots.appendChild(d);
-    }
+    var total = acts.length || 1;
+    var cur = Math.min(total, state.activityIdx + 1);
+    var pct = Math.max(12, Math.round((cur / total) * 100));
+    var fill = el("stage-progress-fill");
+    var txt = el("stage-progress-text");
+    if (fill) fill.style.width = pct + "%";
+    if (txt) txt.textContent = cur + " / " + total;
   }
 
   function renderCurrentActivity() {
@@ -1038,7 +1254,7 @@
       completeLessonAndCelebrate(true);
       return;
     }
-    renderStepDots();
+    renderStageProgress();
     var act = acts[state.activityIdx];
     state.stageFocusIdx = 0;
     state.activityShownAt = Date.now();
@@ -1077,9 +1293,9 @@
     var info = document.createElement("div");
     info.className = "speak-card-info";
 
-    var prompt = document.createElement("div");
-    prompt.className = "speak-prompt";
-    prompt.textContent = "跟我一起读";
+    var tag = document.createElement("div");
+    tag.className = "speak-tag";
+    tag.innerHTML = svgIcon("speaker", 19) + "<span>跟我一起读</span>";
 
     var word = document.createElement("div");
     word.className = "speak-word";
@@ -1104,7 +1320,7 @@
     micBar.className = "speak-mic-bar";
     var badge = document.createElement("div");
     badge.className = "mic-badge";
-    badge.textContent = "🎤";
+    badge.innerHTML = svgIcon("mic", 22);
     var hint = document.createElement("div");
     hint.className = "speak-hint";
     hint.textContent = state.companionCount > 0
@@ -1118,27 +1334,27 @@
 
     var btnSay = document.createElement("button");
     btnSay.type = "button";
-    btnSay.className = "stage-btn primary stage-focus-item";
-    btnSay.textContent = "我读完啦 ✓";
+    btnSay.className = "block-btn green stage-focus-item";
+    btnSay.innerHTML = svgIcon("check", 22, "btn-svg") + "<span>读完啦</span>";
     btnSay.onclick = function () { handleSpeakSuccess("tv_dpad"); };
 
     var btnReplay = document.createElement("button");
     btnReplay.type = "button";
-    btnReplay.className = "stage-btn stage-focus-item";
-    btnReplay.textContent = "🔊 再听一遍";
+    btnReplay.className = "block-btn sky stage-focus-item";
+    btnReplay.innerHTML = svgIcon("speaker", 22, "btn-svg") + "<span>听一遍</span>";
     btnReplay.onclick = function () { playStageAudio(act.audio_normal || act.audio_slow); };
 
     var btnSlow = document.createElement("button");
     btnSlow.type = "button";
-    btnSlow.className = "stage-btn stage-focus-item";
-    btnSlow.textContent = "🐢 慢速读";
+    btnSlow.className = "block-btn neutral stage-focus-item";
+    btnSlow.innerHTML = svgIcon("snail", 22, "btn-svg") + "<span>慢速听</span>";
     btnSlow.onclick = function () { playStageAudio(act.audio_slow || act.audio_normal); };
 
     actions.appendChild(btnSay);
     actions.appendChild(btnReplay);
     actions.appendChild(btnSlow);
 
-    info.appendChild(prompt);
+    info.appendChild(tag);
     info.appendChild(word);
     if (act.zh || act.phonetic) info.appendChild(subLine);
     info.appendChild(micBar);
@@ -1174,7 +1390,7 @@
       });
     }
     playChime("correct");
-    showToast("🌟 读得真棒！", true);
+    showToast("读得真棒！", true);
     sendWS("stage.feedback", {
       kind: "praise",
       activity_id: act ? act.id : "",
@@ -1204,7 +1420,7 @@
       var replayBtn = document.createElement("button");
       replayBtn.type = "button";
       replayBtn.className = "pick-replay-btn";
-      replayBtn.textContent = "🔊 再听一遍";
+      replayBtn.innerHTML = svgIcon("speaker", 20) + "<span>再听一遍</span>";
       replayBtn.onclick = function () {
         playStageAudio(act.prompt_audio);
       };
@@ -1220,11 +1436,20 @@
         var card = document.createElement("div");
         card.className = "pick-card stage-focus-item";
         card.setAttribute("data-opt-id", opt.id);
+
+        var checkBadge = document.createElement("div");
+        checkBadge.className = "pick-check-badge";
+        checkBadge.innerHTML = svgIcon("check", 24);
+        card.appendChild(checkBadge);
+
         if (opt.image) {
+          var imgWrap = document.createElement("div");
+          imgWrap.className = "pick-card-img-wrap";
           var img = document.createElement("img");
           img.src = assetURL(opt.image);
           img.alt = opt.label;
-          card.appendChild(img);
+          imgWrap.appendChild(img);
+          card.appendChild(imgWrap);
         }
         var lbl = document.createElement("div");
         lbl.className = "pick-label";
@@ -1268,7 +1493,7 @@
     if (isCorrect) {
       if (matchedCard) matchedCard.className += " correct";
       playChime("correct");
-      showToast("🎉 答对啦！", true);
+      showToast("答对啦！", true);
       sendWS("stage.feedback", {
         kind: "correct",
         activity_id: act.id,
@@ -1317,10 +1542,13 @@
     var frame = document.createElement("div");
     frame.className = "book-page-frame";
 
+    var inner = document.createElement("div");
+    inner.className = "book-page-inner";
+
     var img = document.createElement("img");
     img.src = assetURL(page.image);
     img.alt = page.text || ("Page " + (state.bookPageIdx + 1));
-    frame.appendChild(img);
+    inner.appendChild(img);
 
     var hotspots = page.hotspots || [];
     for (var i = 0; i < hotspots.length; i++) {
@@ -1332,8 +1560,9 @@
       ring.style.top = Math.round(hs.y * 100) + "%";
       ring.style.width = Math.round(hs.w * 100) + "%";
       ring.style.height = Math.round(hs.h * 100) + "%";
-      frame.appendChild(ring);
+      inner.appendChild(ring);
     }
+    frame.appendChild(inner);
     imgBox.appendChild(frame);
 
     var side = document.createElement("div");
@@ -1355,8 +1584,8 @@
 
     var btnPrev = document.createElement("button");
     btnPrev.type = "button";
-    btnPrev.className = "stage-btn" + (hasPrev ? " stage-focus-item" : "");
-    btnPrev.textContent = "◀ 上一页";
+    btnPrev.className = "block-btn neutral" + (hasPrev ? " stage-focus-item" : "");
+    btnPrev.innerHTML = svgIcon("arrowLeft", 20, "btn-svg") + "<span>上一页</span>";
     btnPrev.disabled = !hasPrev;
     btnPrev.onclick = function () {
       if (state.bookPageIdx > 0) turnBookPage(state.bookPageIdx - 1);
@@ -1364,16 +1593,18 @@
 
     var btnRead = document.createElement("button");
     btnRead.type = "button";
-    btnRead.className = "stage-btn stage-focus-item";
-    btnRead.textContent = "🔊 朗读本页";
+    btnRead.className = "block-btn sky stage-focus-item";
+    btnRead.innerHTML = svgIcon("speaker", 22, "btn-svg") + "<span>朗读本页</span>";
     btnRead.onclick = function () {
       playStageAudio(page.audio);
     };
 
     var btnNext = document.createElement("button");
     btnNext.type = "button";
-    btnNext.className = "stage-btn primary stage-focus-item";
-    btnNext.textContent = isLast ? "完成拿星星 ★" : "下一页 ➔";
+    btnNext.className = "block-btn " + (isLast ? "green" : "orange") + " stage-focus-item";
+    btnNext.innerHTML = isLast
+      ? "<span>完成拿星星</span>" + svgIcon("starWhite", 20, "btn-svg btn-svg-right")
+      : "<span>下一页</span>" + svgIcon("arrowRight", 20, "btn-svg btn-svg-right");
     btnNext.onclick = function () {
       turnBookPage(state.bookPageIdx + 1);
     };
@@ -1390,7 +1621,7 @@
     wrap.appendChild(side);
     container.appendChild(wrap);
 
-    // Focus the primary "下一页" button by default for effortless single-key page turns
+    // Default focus on Next Page for effortless single-key turns
     state.stageFocusIdx = hasPrev ? 2 : 1;
 
     playStageAudio(page.audio);
@@ -1411,7 +1642,7 @@
 
   function flashBookHotspot(word, audioPath) {
     if (audioPath) playStageAudio(audioPath);
-    showToast("✨ " + word, true);
+    showToast(word, true);
     var rings = document.querySelectorAll(".hotspot-ring");
     for (var i = 0; i < rings.length; i++) {
       if (rings[i].getAttribute("data-word") === word) {
@@ -1443,23 +1674,26 @@
     }
   }
 
-  // ---- Calm Celebration & Progress Reporting ----
+  // ---- Joyful Warm Celebration & Progress Reporting ----
   function renderCelebrationStars(stars) {
     clearStarTimers();
     var box = el("celebration-stars");
     box.innerHTML = "";
     var count = Math.max(1, Math.min(5, stars || 3));
+    var isCompact = window.innerWidth <= 1440 || window.innerHeight <= 820;
+    var starSize = isCompact ? 68 : 84;
     for (var i = 0; i < count; i++) {
       var sp = document.createElement("span");
-      sp.className = "cel-star";
-      sp.textContent = "★";
+      var isCenter = count === 3 && i === 1;
+      sp.className = "cel-star" + (isCenter ? " center-star" : "");
+      sp.innerHTML = svgIcon("starBig", isCenter ? starSize + 10 : starSize);
       box.appendChild(sp);
-      (function (node, delay) {
+      (function (node, delay, centerCls) {
         var t = setTimeout(function () {
-          node.className = "cel-star lit";
+          node.className = "cel-star" + centerCls + " lit";
         }, delay);
         state.starTimers.push(t);
-      })(sp, 80 + i * 130);
+      })(sp, 70 + i * 110, isCenter ? " center-star" : "");
     }
   }
 
@@ -1505,7 +1739,7 @@
 
     renderCelebrationStars(stars);
     el("celebration-sub").textContent = "完成了《" + (ep ? (ep.title || ep.name) : "本节课程") + "》，获得 " + stars + " 颗小星星";
-    el("celebration-sticker").textContent = "🏅 本课小星星贴纸已收藏";
+    el("celebration-sticker-text").textContent = "本课小星星贴纸已收藏";
 
     playChime("celebration");
     updateCelebrationFocus();
@@ -1549,6 +1783,14 @@
     broadcastState();
   }
 
+  function escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   // ---- D-Pad Navigation Engine ----
   function handleDpad(key) {
     if (state.injectedCard) {
@@ -1590,8 +1832,8 @@
   function handleLobbyDpad(key) {
     if (key === "UP") {
       if (state.lobbyZone === "episodes") {
-        if (state.selectedEpisodeIdx >= 5) {
-          state.selectedEpisodeIdx -= 5;
+        if (state.selectedEpisodeIdx >= EPISODE_COLS) {
+          state.selectedEpisodeIdx -= EPISODE_COLS;
         } else {
           state.lobbyZone = state.folders.length > 0 ? "folders" : "libs";
         }
@@ -1603,8 +1845,12 @@
         state.lobbyZone = state.folders.length > 0 ? "folders" : "episodes";
       } else if (state.lobbyZone === "folders") {
         state.lobbyZone = "episodes";
-      } else if (state.lobbyZone === "episodes" && state.selectedEpisodeIdx + 5 < state.episodes.length) {
-        state.selectedEpisodeIdx += 5;
+      } else if (state.lobbyZone === "episodes" && state.episodes.length > 0) {
+        var curRow = Math.floor(state.selectedEpisodeIdx / EPISODE_COLS);
+        var maxRow = Math.floor((state.episodes.length - 1) / EPISODE_COLS);
+        if (curRow < maxRow) {
+          state.selectedEpisodeIdx = Math.min(state.episodes.length - 1, state.selectedEpisodeIdx + EPISODE_COLS);
+        }
       }
     } else if (key === "LEFT") {
       if (state.lobbyZone === "libs" && state.selectedLibIdx > 0) {
@@ -1729,6 +1975,7 @@
     enterInteractiveStage();
   };
   el("btn-exit-video").onclick = exitToLobby;
+  el("btn-stage-back").onclick = exitToLobby;
   el("btn-next-episode").onclick = startNextEpisode;
   el("btn-back-lobby").onclick = exitToLobby;
   el("room-status-pill").onclick = function () {
