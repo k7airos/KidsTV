@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF1F2"/>
+      <stop offset="100%" stop-color="#FFE4E6"/>
+    </linearGradient>
+    <radialGradient id="apple" cx="40%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="55%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#9F1239"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="480" rx="36" fill="url(#bg)"/>
+  <ellipse cx="320" cy="378" rx="115" ry="18" fill="#FDA4AF" opacity="0.45"/>
+  <path d="M320 140 C260 110, 195 160, 200 245 C205 330, 265 375, 315 362 C318 361, 322 361, 325 362 C375 375, 435 330, 440 245 C445 160, 380 110, 320 140 Z" fill="url(#apple)"/>
+  <ellipse cx="268" cy="205" rx="22" ry="42" transform="rotate(-18 268 205)" fill="#FFFFFF" opacity="0.28"/>
+  <path d="M320 142 C320 102, 336 84, 350 76" stroke="#78350F" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M332 104 C368 84, 404 94, 406 122 C376 136, 344 128, 332 104 Z" fill="#22C55E"/>
+  <circle cx="288" cy="250" r="10" fill="#1F2937"/>
+  <circle cx="352" cy="250" r="10" fill="#1F2937"/>
+  <circle cx="291" cy="247" r="3" fill="#FFFFFF"/>
+  <circle cx="355" cy="247" r="3" fill="#FFFFFF"/>
+  <path d="M298 282 Q320 302 342 282" stroke="#1F2937" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <text x="320" y="440" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="800" fill="#BE123C">red</text>
+</svg>

@@ -1,34 +1,49 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# Go binaries and test artifacts
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
-
-# Test binary, built with `go test -c`
 *.test
-
-# Code coverage profiles and other test artifacts
 *.out
 coverage.html
 coverage.txt
 coverage.xml
 *.coverprofile
 profile.cov
-
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
 go.work
 go.work.sum
+server/kidstv-server
+server/kidstv-server-*
+server/data/
 
-# env file
+# Environment & local secrets
 .env
+.env.*
+!.env.example
+*.keystore
+*.jks
+local.properties
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# Android build outputs
+clients/android-tv/.gradle/
+clients/android-tv/build/
+clients/android-tv/app/build/
+clients/android-tv/*.apk
+clients/android-tv/out/
+
+# NSGo build outputs
+clients/nsgo-app/build/
+clients/nsgo-app/dist/
+
+# Python pipeline caches & local outputs
+__pycache__/
+*.py[cod]
+.venv/
+pipeline/work/
+pipeline/output/
+
+# OS & editor files
+.DS_Store
+.idea/
+.vscode/

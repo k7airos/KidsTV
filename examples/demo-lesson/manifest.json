@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "lesson_id": "demo/hello-colors/01",
+  "title": "Hello Colors (Demo)",
+  "level": "Starter",
+  "age_range": "2-4",
+  "media": {
+    "relative_path": "demo.mp4",
+    "video_cut_sec": 6.0,
+    "duration_sec": 10.0
+  },
+  "vocabulary": [
+    { "word": "red", "phonetic": "/red/", "zh": "红色" },
+    { "word": "blue", "phonetic": "/bluː/", "zh": "蓝色" },
+    { "word": "yellow", "phonetic": "/ˈjeloʊ/", "zh": "黄色" }
+  ],
+  "activities": [
+    {
+      "id": "act_speak_red",
+      "type": "speak_card",
+      "word": "red",
+      "phonetic": "/red/",
+      "zh": "红色",
+      "prompt_text": "Say: red!",
+      "image": "cards/red.svg",
+      "audio_normal": "audio/red_normal.mp3",
+      "audio_slow": "audio/red_slow.mp3",
+      "auto_advance_sec": 8
+    },
+    {
+      "id": "act_speak_blue",
+      "type": "speak_card",
+      "word": "blue",
+      "phonetic": "/bluː/",
+      "zh": "蓝色",
+      "prompt_text": "Say: blue!",
+      "image": "cards/blue.svg",
+      "audio_normal": "audio/blue_normal.mp3",
+      "audio_slow": "audio/blue_slow.mp3",
+      "auto_advance_sec": 8
+    },
+    {
+      "id": "act_pick_yellow",
+      "type": "listen_pick",
+      "prompt_text": "Which one is yellow?",
+      "prompt_audio": "audio/find_yellow.mp3",
+      "options": [
+        { "id": "opt_red", "label": "red", "image": "cards/red.svg" },
+        { "id": "opt_blue", "label": "blue", "image": "cards/blue.svg" },
+        { "id": "opt_yellow", "label": "yellow", "image": "cards/yellow.svg" }
+      ],
+      "answer_id": "opt_yellow"
+    },
+    {
+      "id": "act_book_colors",
+      "type": "picture_book",
+      "title": "Hello Colors",
+      "pages": [
+        {
+          "page": 1,
+          "image": "book/p01.svg",
+          "text": "I see a red apple.",
+          "audio": "audio/book_p01.mp3",
+          "hotspots": [
+            { "word": "red", "x": 0.25, "y": 0.22, "w": 0.5, "h": 0.52, "audio": "audio/red_normal.mp3" }
+          ]
+        },
+        {
+          "page": 2,
+          "image": "book/p02.svg",
+          "text": "I see a blue whale.",
+          "audio": "audio/book_p02.mp3",
+          "hotspots": [
+            { "word": "blue", "x": 0.18, "y": 0.28, "w": 0.64, "h": 0.44, "audio": "audio/blue_normal.mp3" }
+          ]
+        },
+        {
+          "page": 3,
+          "image": "book/p03.svg",
+          "text": "I see a yellow star!",
+          "audio": "audio/book_p03.mp3",
+          "hotspots": [
+            { "word": "yellow", "x": 0.28, "y": 0.18, "w": 0.44, "h": 0.52, "audio": "audio/yellow_normal.mp3" }
+          ]
+        }
+      ]
+    }
+  ],
+  "reward": {
+    "stars": 3,
+    "sticker_id": "demo_rainbow_01"
+  }
+}

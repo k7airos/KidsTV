@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="whale" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" rx="36" fill="url(#bg)"/>
+  <path d="M120 365 Q200 342 280 365 T440 365 T520 365 L520 390 L120 390 Z" fill="#93C5FD" opacity="0.55"/>
+  <path d="M312 135 Q300 95 270 96 M324 135 Q336 95 366 96 M318 138 L318 82" stroke="#38BDF8" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M170 285 C170 190, 250 148, 342 152 C415 156, 456 204, 464 252 C492 246, 514 222, 526 204 C534 236, 524 270, 496 286 C522 294, 536 314, 530 334 C502 332, 478 318, 460 302 C434 340, 384 358, 304 358 C218 358, 170 334, 170 285 Z" fill="url(#whale)"/>
+  <path d="M188 308 C220 344, 305 352, 368 342 C340 315, 255 312, 188 308 Z" fill="#E0F2FE"/>
+  <circle cx="242" cy="252" r="11" fill="#0F172A"/>
+  <circle cx="245" cy="249" r="3.5" fill="#FFFFFF"/>
+  <path d="M214 286 Q238 304 264 290" stroke="#0F172A" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <text x="320" y="440" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="800" fill="#1D4ED8">blue</text>
+</svg>
